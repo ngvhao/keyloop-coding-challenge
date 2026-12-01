@@ -17,6 +17,7 @@ export class HealthController {
   @Get()
   async check(): Promise<{ status: 'ok'; db: 'up' }> {
     try {
+      // Raw SQL: a trivial round trip is the cheapest DB liveness probe.
       await this.ds.query('SELECT 1');
     } catch (e) {
       this.log.error(`health check failed: ${(e as Error).message}`);
