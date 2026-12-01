@@ -31,7 +31,7 @@ Classic three layers, not DDD: `controller -> service -> repository -> DB`.
 |---|---|---|
 | Controllers | `src/controllers` | HTTP routes, DTO validation, status codes. `appointments`, `health`, `metrics`. |
 | DTOs | `src/dto` | Request and response shapes, class-validator rules, OpenAPI annotations. |
-| Services | `src/services` | `AppointmentsService` (transaction, advisory lock, retry, idempotency, cancel). `scheduler.ts` is a pure function with no I/O. `schedule-context.builder.ts` maps loaded rows to scheduler input (pure). `time.ts` holds local-day and `+07:00` helpers. |
+| Services | `src/services` | `AppointmentsService` (transaction, advisory lock, retry, idempotency, cancel). `scheduler.ts` is a pure function with no I/O. `ScheduleContextService` loads the rows for one booking day and `schedule-context.builder.ts` maps them to scheduler input (pure). `time.ts` holds local-day and `+07:00` helpers. |
 | Repositories | `src/repositories` | One repository per used entity on a shared `BaseRepository` (dealership, opening hours, service type, bay, technician, working hours, customer, vehicle, appointment, appointment segment). TypeORM APIs and QueryBuilder. Raw SQL only for the advisory lock (plus the `SELECT 1` health probe). |
 | Types | `src/types` | Shared types and interfaces (`time`, `scheduler`, `appointment`, `error`, `clock`). Class files do not declare types. |
 | Entities and migrations | `src/entities`, `src/migrations` | Table mapping. Hand-written SQL migration including `btree_gist` and the `EXCLUDE` constraints. |

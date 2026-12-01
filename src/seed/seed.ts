@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, EntityMetadata } from 'typeorm';
 import { SEED, seedRows } from './seed-data';
 
 // Days 1-5 close at `weekdayEnd`, day 6 (Sat) at `satEnd`; Sunday has no row.
@@ -7,22 +7,35 @@ const week = (weekdayEnd: string, satEnd: string): [number, string][] => [
   [6, satEnd],
 ];
 
+/**
+ * Seed rows use column names; TypeORM resolves the table's metadata and wants
+ * property names. An unknown column throws instead of being silently dropped.
+ * Junction tables have no entity class, so their keys pass through.
+ */
+export function toPropertyRow(
+  meta: EntityMetadata,
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  if (meta.tableType === 'junction') return row;
+  return Object.fromEntries(
+    Object.entries(row).map(([col, v]) => {
+      const column = meta.columns.find((c) => c.databaseName === col);
+      if (!column)
+        throw new Error(`Seed: ${meta.tableName}.${col} has no entity column`);
+      return [column.propertyName, v];
+    }),
+  );
+}
+
 export async function runSeed(ds: DataSource): Promise<void> {
   const qr = ds.createQueryRunner();
-  // Seed rows use column names; TypeORM resolves the table's metadata and wants property names.
   const ins = async (table: string, rows: Record<string, unknown>[]) => {
     const meta = ds.getMetadata(table);
-    const prop = (col: string) =>
-      meta.columns.find((c) => c.databaseName === col)?.propertyName ?? col;
     await qr.manager
       .createQueryBuilder()
       .insert()
       .into(table)
-      .values(
-        rows.map((row) =>
-          Object.fromEntries(Object.entries(row).map(([k, v]) => [prop(k), v])),
-        ),
-      )
+      .values(rows.map((row) => toPropertyRow(meta, row)))
       .orIgnore()
       .updateEntity(false)
       .execute();

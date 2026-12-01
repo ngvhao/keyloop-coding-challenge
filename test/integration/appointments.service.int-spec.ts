@@ -7,6 +7,7 @@ import { dataSourceOptions } from '../../src/common/data-source';
 import { AppException } from '../../src/common/errors';
 import { MetricsService } from '../../src/common/metrics';
 import { AppointmentsService } from '../../src/services/appointments.service';
+import { ScheduleContextService } from '../../src/services/schedule-context.service';
 import type { BookAppointmentCommand } from '../../src/types/appointment.types';
 import { runSeed } from '../../src/seed/seed';
 import { SEED } from '../../src/seed/seed-data';
@@ -45,6 +46,7 @@ describe('AppointmentsService', () => {
       imports: [TypeOrmModule.forRoot(dataSourceOptions(db.url))],
       providers: [
         AppointmentsService,
+        ScheduleContextService,
         MetricsService,
         ...REPOSITORIES,
         { provide: CLOCK, useValue: clock },

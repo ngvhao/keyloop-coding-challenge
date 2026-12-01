@@ -153,9 +153,8 @@ describe('repositories', () => {
     const tech = SEED.technicians.hanoiMaintenanceTech;
 
     const book = (key: string, vehicleId: string, from: string, to: string) =>
-      ds.transaction((em) =>
-        appointments().insertWithSegments(
-          em,
+      ds.transaction(async (em) => {
+        const a = await appointments().insert(
           {
             dealershipId: SEED.dealerships.hanoi,
             customerId: SEED.customers.nguyenVanAn,
@@ -166,6 +165,10 @@ describe('repositories', () => {
             idempotencyKey: key,
             notes: null,
           },
+          em,
+        );
+        a.segments = await segments().insertMany(
+          a.id,
           [
             {
               sequence: 1,
@@ -178,8 +181,10 @@ describe('repositories', () => {
               status: 'CONFIRMED',
             },
           ],
-        ),
-      );
+          em,
+        );
+        return a;
+      });
 
     let first: string;
     let second: string;
@@ -191,7 +196,7 @@ describe('repositories', () => {
         .id;
     });
 
-    it('insertWithSegments and findById return the appointment with segments', async () => {
+    it('insert + insertMany store header and segments; findById loads them', async () => {
       const a = await appointments().findById(first);
       expect(a?.status).toBe('CONFIRMED');
       expect(a?.segments).toHaveLength(1);
@@ -270,9 +275,23 @@ describe('repositories', () => {
       ).toEqual([]);
     });
 
-    it('cancel marks header and segments CANCELLED, and cancelled segments are no longer busy', async () => {
+    it('insertMany returns saved segments linked to the appointment', async () => {
+      const a = await appointments().findById(first);
+      expect(a?.segments[0]).toMatchObject({
+        appointmentId: first,
+        sequence: 1,
+        technicianId: tech,
+        status: 'CONFIRMED',
+      });
+      expect(a?.segments[0].id).toEqual(expect.any(String));
+    });
+
+    it('cancel + cancelByAppointment mark header and segments CANCELLED, and cancelled segments are no longer busy', async () => {
       const when = at('07:00');
-      await ds.transaction((em) => appointments().cancel(em, second, when));
+      await ds.transaction(async (em) => {
+        await appointments().cancel(second, when, em);
+        await segments().cancelByAppointment(second, em);
+      });
       const a = await appointments().findById(second);
       expect(a?.status).toBe('CANCELLED');
       expect(a?.cancelledAt?.getTime()).toBe(when.getTime());

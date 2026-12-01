@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
+import type { HealthStatus } from '../types/health.types';
 
 @ApiTags('health')
 @Controller('health')
@@ -15,7 +16,7 @@ export class HealthController {
   constructor(private readonly ds: DataSource) {}
 
   @Get()
-  async check(): Promise<{ status: 'ok'; db: 'up' }> {
+  async check(): Promise<HealthStatus> {
     try {
       // Raw SQL: a trivial round trip is the cheapest DB liveness probe.
       await this.ds.query('SELECT 1');

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Brackets, DataSource, EntityManager } from 'typeorm';
 import { AppointmentSegment } from '../entities/appointment-segment.entity';
+import type { SegmentRow } from '../types/appointment.types';
 import type { Window } from '../types/time.types';
 import { BaseRepository } from './base.repository';
 
@@ -36,5 +37,21 @@ export class AppointmentSegmentRepository extends BaseRepository<AppointmentSegm
         }),
       )
       .getMany();
+  }
+
+  insertMany(
+    appointmentId: string,
+    segments: SegmentRow[],
+    em: EntityManager,
+  ): Promise<AppointmentSegment[]> {
+    const repo = this.repo(em);
+    return repo.save(segments.map((s) => repo.create({ ...s, appointmentId })));
+  }
+
+  async cancelByAppointment(
+    appointmentId: string,
+    em: EntityManager,
+  ): Promise<void> {
+    await this.repo(em).update({ appointmentId }, { status: 'CANCELLED' });
   }
 }

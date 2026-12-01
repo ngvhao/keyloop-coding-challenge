@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Appointment } from '../entities/appointment.entity';
-import { AppointmentSegment } from '../entities/appointment-segment.entity';
-import type { AppointmentHeader, SegmentRow } from '../types/appointment.types';
+import type { AppointmentHeader } from '../types/appointment.types';
 import type { Window } from '../types/time.types';
 import { BaseRepository } from './base.repository';
 
@@ -40,30 +39,17 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       .getMany();
   }
 
-  async insertWithSegments(
-    em: EntityManager,
-    header: AppointmentHeader,
-    segments: SegmentRow[],
-  ): Promise<Appointment> {
-    const appointments = this.repo(em);
-    const segmentRepo = em.getRepository(AppointmentSegment);
-    const appointment = await appointments.save(appointments.create(header));
-    appointment.segments = await segmentRepo.save(
-      segments.map((s) =>
-        segmentRepo.create({ ...s, appointmentId: appointment.id }),
-      ),
-    );
-    return appointment;
+  /** Inserts the header only; segments go through AppointmentSegmentRepository. */
+  insert(header: AppointmentHeader, em: EntityManager): Promise<Appointment> {
+    const repo = this.repo(em);
+    return repo.save(repo.create(header));
   }
 
-  /** Cancels the header and all its segments. */
-  async cancel(em: EntityManager, id: string, at: Date): Promise<void> {
+  /** Cancels the header only; segments go through AppointmentSegmentRepository. */
+  async cancel(id: string, at: Date, em: EntityManager): Promise<void> {
     await this.repo(em).update(
       { id },
       { status: 'CANCELLED', cancelledAt: at },
     );
-    await em
-      .getRepository(AppointmentSegment)
-      .update({ appointmentId: id }, { status: 'CANCELLED' });
   }
 }

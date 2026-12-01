@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { runSeed } from '../../src/seed/seed';
+import { runSeed, toPropertyRow } from '../../src/seed/seed';
 import { SEED } from '../../src/seed/seed-data';
 import { startDb, truncateAll } from './setup/pg';
 
@@ -17,6 +17,18 @@ describe('seed', () => {
     await truncateAll(ds);
   });
   afterAll(() => db.stop());
+
+  it('maps seed columns to entity properties and rejects unknown columns', () => {
+    const customers = ds.getMetadata('customers');
+    expect(toPropertyRow(customers, { full_name: 'X' })).toEqual({
+      fullName: 'X',
+    });
+    expect(() => toPropertyRow(customers, { full_nmae: 'X' })).toThrow(
+      'Seed: customers.full_nmae has no entity column',
+    );
+    const junction = ds.getMetadata('bay_service_types');
+    expect(toPropertyRow(junction, { bay_id: 'b' })).toEqual({ bay_id: 'b' });
+  });
 
   it('is idempotent and satisfies scheduler fixtures', async () => {
     await runSeed(ds);

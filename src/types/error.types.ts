@@ -16,3 +16,8 @@ export interface PgDriverError {
   code?: string;
   constraint?: string;
 }
+
+/** Object body of a Nest `HttpException` response. */
+export interface HttpErrorBody {
+  message?: string | string[];
+}

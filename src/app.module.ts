@@ -19,7 +19,9 @@ import { ServiceTypeRepository } from './repositories/service-type.repository';
 import { TechnicianRepository } from './repositories/technician.repository';
 import { TechnicianWorkingHoursRepository } from './repositories/technician-working-hours.repository';
 import { VehicleRepository } from './repositories/vehicle.repository';
+import type { LoggedRequest } from './types/logging.types';
 import { AppointmentsService } from './services/appointments.service';
+import { ScheduleContextService } from './services/schedule-context.service';
 
 export const REPOSITORIES = [
   DealershipRepository,
@@ -46,7 +48,7 @@ export const REPOSITORIES = [
         },
         redact: ['req.headers.authorization'],
         serializers: {
-          req: (req: { id: string; method: string; url: string }) => ({
+          req: (req: LoggedRequest) => ({
             id: req.id,
             method: req.method,
             url: req.url,
@@ -64,6 +66,7 @@ export const REPOSITORIES = [
   controllers: [AppointmentsController, MetricsController, HealthController],
   providers: [
     AppointmentsService,
+    ScheduleContextService,
     MetricsService,
     ...REPOSITORIES,
     { provide: CLOCK, useValue: systemClock },

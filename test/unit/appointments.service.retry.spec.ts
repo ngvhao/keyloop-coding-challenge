@@ -75,19 +75,16 @@ function setup(insert: jest.Mock, findByKey: jest.Mock = jest.fn()) {
       findById: jest.fn().mockResolvedValue({}),
       lockForBooking: jest.fn(),
     }),
-    repo({ findForDay: jest.fn().mockResolvedValue(null) }),
     repo({
       findByIdsInOrder: jest
         .fn()
         .mockResolvedValue([{ id: 'st', isActive: true }]),
     }),
-    repo({ findByDealershipWithServiceTypes: jest.fn().mockResolvedValue([]) }),
-    repo({ findByDealershipWithSkills: jest.fn().mockResolvedValue([]) }),
-    repo({ findForDay: jest.fn().mockResolvedValue([]) }),
     repo({ findById: jest.fn().mockResolvedValue({}) }),
     repo({ findById: jest.fn().mockResolvedValue({ customerId: 'c1' }) }),
-    repo({ findByIdempotencyKey: findByKey, insertWithSegments: insert }),
-    repo({ findConfirmedOverlapping: jest.fn().mockResolvedValue([]) }),
+    repo({ findByIdempotencyKey: findByKey, insert }),
+    repo({ insertMany: jest.fn().mockResolvedValue(stored.segments) }),
+    repo({ load: jest.fn() }),
     { now: () => NOW },
     metrics,
   );
