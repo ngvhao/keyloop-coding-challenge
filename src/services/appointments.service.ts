@@ -1,9 +1,10 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
 import { CLOCK } from '../common/clock';
 import type { Clock } from '../common/clock';
 import { config } from '../common/config';
-import { AppException } from '../common/errors';
+import { MetricsService } from '../common/metrics';
+import { AppException, ErrorCode } from '../common/errors';
 import { AppointmentsRepository } from '../repositories/appointments.repository';
 import { SchedulingRepository } from '../repositories/scheduling.repository';
 import { AppointmentView, toView } from './appointment.view';
@@ -32,6 +33,14 @@ const FAILURE_STATUS: Record<ScheduleFailure, number> = {
   NO_CAPACITY: HttpStatus.CONFLICT,
 };
 
+const OUTCOME_BY_CODE: Partial<Record<ErrorCode, string>> = {
+  NO_CAPACITY: 'no_capacity',
+  DEALERSHIP_CLOSED: 'closed',
+  SERVICE_NOT_OFFERED: 'not_offered',
+  VEHICLE_ALREADY_BOOKED: 'vehicle_conflict',
+  CONCURRENT_CONFLICT: 'conflict',
+};
+
 const notFound = (what: string, id: string) =>
   new AppException(
     'NOT_FOUND',
@@ -48,15 +57,52 @@ function pgError(e: unknown): { code?: string; constraint?: string } | null {
 @Injectable()
 export class AppointmentsService {
   private readonly zone = config.appTimezone;
+  private readonly log = new Logger(AppointmentsService.name);
 
   constructor(
     private readonly ds: DataSource,
     private readonly appointments: AppointmentsRepository,
     private readonly scheduling: SchedulingRepository,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly metrics: MetricsService,
   ) {}
 
   async book(cmd: BookAppointmentCommand): Promise<BookResult> {
+    const stop = this.metrics.bookingDuration.startTimer();
+    const stats = { retries: 0 };
+    let outcome: string | undefined;
+    let errorCode: string | undefined;
+    let result: BookResult | undefined;
+    try {
+      result = await this.bookWithRetry(cmd, stats);
+      outcome = result.created ? 'confirmed' : 'idempotent_replay';
+      return result;
+    } catch (e) {
+      if (e instanceof AppException) {
+        errorCode = e.code;
+        outcome = OUTCOME_BY_CODE[e.code] ?? 'rejected';
+      }
+      throw e;
+    } finally {
+      stop();
+      if (outcome) this.metrics.bookingRequests.inc({ outcome });
+      // Never log the request body: only ids and counts.
+      this.log.log({
+        msg: 'booking outcome',
+        dealershipId: cmd.dealershipId,
+        appointmentId: result?.appointment.id,
+        segmentCount: result?.appointment.services.length,
+        retries: stats.retries,
+        outcome,
+        errorCode,
+      });
+    }
+  }
+
+  private async bookWithRetry(
+    cmd: BookAppointmentCommand,
+    stats: { retries: number },
+  ): Promise<BookResult> {
     const arrivalAt = parseIsoWithOffset(cmd.arrivalAt);
     if (arrivalAt === null) {
       throw new AppException(
@@ -102,6 +148,8 @@ export class AppointmentsService {
             'Resources were taken concurrently; please retry',
           );
         }
+        stats.retries++;
+        this.metrics.bookingRetries.inc();
       }
     }
   }

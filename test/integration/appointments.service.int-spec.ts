@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { CLOCK } from '../../src/common/clock';
 import { dataSourceOptions } from '../../src/common/data-source';
 import { AppException } from '../../src/common/errors';
+import { MetricsService } from '../../src/common/metrics';
 import { AppointmentsRepository } from '../../src/repositories/appointments.repository';
 import { SchedulingRepository } from '../../src/repositories/scheduling.repository';
 import {
@@ -47,6 +48,7 @@ describe('AppointmentsService', () => {
       imports: [TypeOrmModule.forRoot(dataSourceOptions(db.url))],
       providers: [
         AppointmentsService,
+        MetricsService,
         AppointmentsRepository,
         SchedulingRepository,
         { provide: CLOCK, useValue: clock },

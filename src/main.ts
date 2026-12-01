@@ -4,7 +4,7 @@ import { configureApp } from './bootstrap';
 import { config } from './common/config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
   configureApp(app);
   await app.listen(config.port);
 }
