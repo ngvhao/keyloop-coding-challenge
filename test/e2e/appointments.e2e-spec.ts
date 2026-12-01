@@ -79,6 +79,14 @@ describe('Appointments API', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
+  it('400 on impossible list date', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/appointments')
+      .query({ dealershipId: SEED.dealerships.hanoi, date: '2027-13-45' })
+      .expect(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
   it('Idempotency-Key replay returns 200 same id', async () => {
     const b = body({ arrivalAt: '2027-03-04T08:00:00+07:00' });
     const first = await post(b, 'key-1').expect(201);
