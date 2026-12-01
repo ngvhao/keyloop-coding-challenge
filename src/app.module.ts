@@ -36,7 +36,9 @@ import { AppointmentsService } from './services/appointments.service';
         },
       },
     }),
-    TypeOrmModule.forRootAsync({ useFactory: () => dataSourceOptions() }),
+    TypeOrmModule.forRootAsync({
+      useFactory: () => ({ ...dataSourceOptions(), migrationsRun: true }),
+    }),
   ],
   controllers: [AppointmentsController, MetricsController, HealthController],
   providers: [
