@@ -12,7 +12,7 @@ describe('Observability', () => {
     ctx = await createTestApp();
     app = ctx.app;
   });
-  afterAll(async () => ctx.stop());
+  afterAll(async () => ctx?.stop());
 
   const http = () => request(app.getHttpServer());
 

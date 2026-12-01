@@ -45,13 +45,18 @@ it('results do not depend on host TZ', () => {
     formatLocal(0, Z),
   ];
   const original = process.env.TZ;
-  process.env.TZ = 'UTC';
-  const a = run();
-  process.env.TZ = 'Asia/Ho_Chi_Minh';
-  const b = run();
-  process.env.TZ = 'America/New_York';
-  const c = run();
-  process.env.TZ = original;
+  let a: unknown, b: unknown, c: unknown;
+  try {
+    process.env.TZ = 'UTC';
+    a = run();
+    process.env.TZ = 'Asia/Ho_Chi_Minh';
+    b = run();
+    process.env.TZ = 'America/New_York';
+    c = run();
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
   expect(b).toEqual(a);
   expect(c).toEqual(a);
 });

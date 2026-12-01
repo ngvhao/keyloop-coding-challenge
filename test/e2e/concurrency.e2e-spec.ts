@@ -27,7 +27,7 @@ describe('Concurrent booking', () => {
       vehicleIds.push(rows[0].id);
     }
   });
-  afterAll(async () => ctx.stop());
+  afterAll(async () => ctx?.stop());
 
   it('20 parallel alignment bookings: exactly 9 succeed, 11 NO_CAPACITY, no overlaps', async () => {
     const results = await Promise.all(

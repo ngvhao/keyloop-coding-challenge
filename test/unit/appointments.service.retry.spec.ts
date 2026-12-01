@@ -65,7 +65,7 @@ const cmd = {
   notes: 'secret note',
 };
 
-function setup(insert: jest.Mock) {
+function setup(insert: jest.Mock, findByKey: jest.Mock = jest.fn()) {
   const ds = { transaction: (cb: (em: unknown) => unknown) => cb({}) };
   const scheduling = {
     findBookingRefs: jest.fn().mockResolvedValue({
@@ -80,7 +80,7 @@ function setup(insert: jest.Mock) {
   const metrics = new MetricsService();
   const service = new AppointmentsService(
     ds as never,
-    { findByIdempotencyKey: jest.fn(), insert } as never,
+    { findByIdempotencyKey: findByKey, insert } as never,
     scheduling as never,
     { now: () => NOW },
     metrics,
@@ -147,6 +147,35 @@ describe('AppointmentsService.book retry and observability', () => {
     );
     expect(await text('booking_requests_total')).toContain(
       'booking_requests_total{outcome="confirmed"} 1',
+    );
+  });
+
+  it('replays the winner when the idempotency unique constraint fires', async () => {
+    const unique = new QueryFailedError('insert', [], {
+      code: '23505',
+      constraint: 'appointments_idempotency_key_key',
+    } as unknown as Error);
+    const insert = jest.fn().mockRejectedValue(unique);
+    const find = jest
+      .fn()
+      .mockResolvedValueOnce(null) // pre-check: not yet committed
+      .mockResolvedValueOnce(null) // re-check under lock: still racing
+      .mockResolvedValue(stored); // after the unique violation: winner visible
+    const { service, text } = setup(insert, find);
+    const res = await service.book({ ...cmd, idempotencyKey: 'k1' });
+    expect(res.created).toBe(false);
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(await text('booking_requests_total')).toContain(
+      'booking_requests_total{outcome="idempotent_replay"} 1',
+    );
+  });
+
+  it('counts an unexpected non-DB error as outcome="error"', async () => {
+    const insert = jest.fn().mockRejectedValue(new Error('boom'));
+    const { service, text } = setup(insert);
+    await expect(service.book(cmd)).rejects.toThrow('boom');
+    expect(await text('booking_requests_total')).toContain(
+      'booking_requests_total{outcome="error"} 1',
     );
   });
 });

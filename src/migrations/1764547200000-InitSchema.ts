@@ -75,7 +75,7 @@ CREATE TABLE appointments (
   vehicle_id uuid NOT NULL REFERENCES vehicles(id),
   status varchar NOT NULL CHECK (status IN ('CONFIRMED','CANCELLED')),
   arrival_at timestamptz NOT NULL, estimated_completion_at timestamptz NOT NULL,
-  idempotency_key varchar UNIQUE, notes text, cancelled_at timestamptz,
+  idempotency_key varchar CONSTRAINT appointments_idempotency_key_key UNIQUE, notes text, cancelled_at timestamptz,
   created_at ${TS}, updated_at ${TS},
   CHECK (estimated_completion_at > arrival_at),
   CONSTRAINT appointments_vehicle_no_overlap EXCLUDE USING gist

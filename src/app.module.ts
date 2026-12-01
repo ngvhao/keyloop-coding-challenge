@@ -19,7 +19,7 @@ import { AppointmentsService } from './services/appointments.service';
       pinoHttp: {
         level: config.logLevel,
         genReqId: (req, res) => {
-          const id = req.headers['x-request-id'] ?? randomUUID();
+          const id = req.headers['x-request-id'] || randomUUID();
           res.setHeader('X-Request-Id', id);
           return id;
         },

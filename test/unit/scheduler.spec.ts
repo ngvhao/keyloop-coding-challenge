@@ -258,6 +258,13 @@ describe('schedule', () => {
     expect(r[0].bayId).toBe('Z');
   });
 
+  it('equal names fall back to the lowest id', () => {
+    const bz: SchedulerBay = { ...B1, id: 'Z', name: 'Same' };
+    const ba: SchedulerBay = { ...B1, id: 'A', name: 'Same' };
+    const r = segs(schedule(input({ bays: [bz, ba, B3] })));
+    expect(r[0].bayId).toBe('A');
+  });
+
   it('segments are sequential and in order', () => {
     const r = segs(schedule(input({ services: [OIL, ROT, ALN] })));
     expect(r.map((s) => s.sequence)).toEqual([1, 2, 3]);

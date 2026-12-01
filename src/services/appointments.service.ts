@@ -81,6 +81,8 @@ export class AppointmentsService {
       if (e instanceof AppException) {
         errorCode = e.code;
         outcome = OUTCOME_BY_CODE[e.code] ?? 'rejected';
+      } else {
+        outcome = 'error';
       }
       throw e;
     } finally {
@@ -270,7 +272,7 @@ export class AppointmentsService {
         status: 'CONFIRMED',
         arrivalAt: new Date(arrivalAt),
         estimatedCompletionAt: new Date(segs[segs.length - 1].end),
-        idempotencyKey: cmd.idempotencyKey ?? null,
+        idempotencyKey: cmd.idempotencyKey || null,
         notes: cmd.notes ?? null,
       },
       segs.map((s) => ({

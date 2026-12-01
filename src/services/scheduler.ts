@@ -49,10 +49,12 @@ const MIN = 60_000;
 const overlaps = (ws: Window[] | undefined, start: number, end: number) =>
   (ws ?? []).some((w) => w.start < end && w.end > start);
 
+// Code-unit compare: localeCompare depends on the host ICU locale.
+const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
 const byName =
   <T>(name: (x: T) => string, id: (x: T) => string) =>
   (a: T, b: T) =>
-    name(a).localeCompare(name(b)) || id(a).localeCompare(id(b));
+    cmp(name(a), name(b)) || cmp(id(a), id(b));
 
 /** Prefer the previous resource if still free; otherwise lowest name, then id. */
 function pick<T extends { id: string }>(

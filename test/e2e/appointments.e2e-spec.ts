@@ -26,7 +26,22 @@ describe('Appointments API', () => {
     ctx = await createTestApp();
     app = ctx.app;
   });
-  afterAll(async () => ctx.stop());
+  afterAll(async () => ctx?.stop());
+
+  it('treats a blank Idempotency-Key as absent (two different bookings both 201)', async () => {
+    const send = (b: object) =>
+      request(app.getHttpServer())
+        .post('/appointments')
+        .set('Idempotency-Key', '')
+        .send(b);
+    await send(body({ arrivalAt: '2027-03-05T08:00:00+07:00' })).expect(201);
+    await send(
+      body({
+        arrivalAt: '2027-03-05T14:00:00+07:00',
+        vehicleId: SEED.vehicles.anSedan,
+      }),
+    ).expect(201);
+  });
 
   it('POST books and returns envelope 201; GET by id and list return it; cancel frees the slot', async () => {
     const res = await post(body()).expect(201);
