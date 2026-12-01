@@ -1,16 +1,8 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 
 @Entity('dealerships')
-export class Dealership {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Dealership extends AppBaseEntity {
   @Column({ type: 'varchar', unique: true })
   code: string;
 
@@ -19,10 +11,4 @@ export class Dealership {
 
   @Column({ type: 'varchar' })
   address: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

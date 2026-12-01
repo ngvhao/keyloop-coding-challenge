@@ -1,23 +1,18 @@
 import {
   Column,
-  CreateDateColumn,
   Entity,
   JoinColumn,
   JoinTable,
   ManyToMany,
   ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
 } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Dealership } from './dealership.entity';
 import { ServiceType } from './service-type.entity';
 
 @Entity('service_bays')
-export class ServiceBay {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class ServiceBay extends AppBaseEntity {
   @Column({ name: 'dealership_id', type: 'uuid' })
   dealershipId: string;
 
@@ -38,10 +33,4 @@ export class ServiceBay {
     inverseJoinColumn: { name: 'service_type_id' },
   })
   serviceTypes: Relation<ServiceType[]>;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

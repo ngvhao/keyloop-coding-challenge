@@ -1,20 +1,10 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Customer } from './customer.entity';
 
 @Entity('vehicles')
-export class Vehicle {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Vehicle extends AppBaseEntity {
   @Column({ name: 'customer_id', type: 'uuid' })
   customerId: string;
 
@@ -36,10 +26,4 @@ export class Vehicle {
 
   @Column({ type: 'smallint' })
   year: number;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

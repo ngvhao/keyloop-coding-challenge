@@ -1,20 +1,10 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Dealership } from './dealership.entity';
 
 @Entity('dealership_opening_hours')
-export class DealershipOpeningHours {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class DealershipOpeningHours extends AppBaseEntity {
   @Column({ name: 'dealership_id', type: 'uuid' })
   dealershipId: string;
 
@@ -30,10 +20,4 @@ export class DealershipOpeningHours {
 
   @Column({ name: 'close_time', type: 'time' })
   closeTime: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

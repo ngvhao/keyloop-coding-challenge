@@ -1,12 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import type { AppointmentStatus } from '../types/appointment.types';
 import { Appointment } from './appointment.entity';
@@ -16,10 +9,7 @@ import { Technician } from './technician.entity';
 
 // Named AppointmentSegment to avoid clashing with AppointmentsService.
 @Entity('appointment_services')
-export class AppointmentSegment {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class AppointmentSegment extends AppBaseEntity {
   @Column({ name: 'appointment_id', type: 'uuid' })
   appointmentId: string;
 
@@ -62,10 +52,4 @@ export class AppointmentSegment {
 
   @Column({ type: 'varchar' })
   status: AppointmentStatus;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

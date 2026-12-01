@@ -1,20 +1,10 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Skill } from './skill.entity';
 
 @Entity('service_types')
-export class ServiceType {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class ServiceType extends AppBaseEntity {
   @Column({ type: 'varchar', unique: true })
   code: string;
 
@@ -33,10 +23,4 @@ export class ServiceType {
 
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

@@ -1,23 +1,18 @@
 import {
   Column,
-  CreateDateColumn,
   Entity,
   JoinColumn,
   JoinTable,
   ManyToMany,
   ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
 } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Dealership } from './dealership.entity';
 import { Skill } from './skill.entity';
 
 @Entity('technicians')
-export class Technician {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Technician extends AppBaseEntity {
   @Column({ name: 'dealership_id', type: 'uuid' })
   dealershipId: string;
 
@@ -38,10 +33,4 @@ export class Technician {
     inverseJoinColumn: { name: 'skill_id' },
   })
   skills: Relation<Skill[]>;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

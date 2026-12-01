@@ -1,20 +1,10 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
 import { Technician } from './technician.entity';
 
 @Entity('technician_working_hours')
-export class TechnicianWorkingHours {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class TechnicianWorkingHours extends AppBaseEntity {
   @Column({ name: 'technician_id', type: 'uuid' })
   technicianId: string;
 
@@ -30,10 +20,4 @@ export class TechnicianWorkingHours {
 
   @Column({ name: 'end_time', type: 'time' })
   endTime: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }

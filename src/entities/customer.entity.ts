@@ -1,16 +1,8 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity } from 'typeorm';
+import { AppBaseEntity } from './base.entity';
 
 @Entity('customers')
-export class Customer {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Customer extends AppBaseEntity {
   @Column({ name: 'full_name', type: 'varchar' })
   fullName: string;
 
@@ -19,10 +11,4 @@ export class Customer {
 
   @Column({ type: 'varchar' })
   email: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
 }
