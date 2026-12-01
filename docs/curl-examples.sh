@@ -2,6 +2,7 @@
 # cURL walk-through against a running stack seeded with `npm run seed` (docker compose does this).
 # Usage: BASE=http://localhost:3000 bash docs/curl-examples.sh
 # Dates are fixed in 2027 (2027-03-01 is a Monday) so the output is reproducible; the API rejects past arrivals.
+# NOTE: after 2027-03-01 these dates are in the past. Then move every date below to a future Monday/Tuesday.
 # Re-runnable: the booking is cancelled at the end and the Idempotency-Key is unique per run.
 BASE=${BASE:-http://localhost:3000}
 KEY="demo-$(date +%s)"

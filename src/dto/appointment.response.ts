@@ -28,3 +28,31 @@ export class AppointmentResponse implements AppointmentView {
   @ApiProperty({ type: [AppointmentSegmentResponse] })
   services: AppointmentSegmentResponse[];
 }
+
+class SuccessEnvelope {
+  @ApiProperty({ example: true }) success: boolean;
+  @ApiProperty() statusCode: number;
+  @ApiProperty() message: string;
+  @ApiProperty() timestamp: string;
+}
+
+export class AppointmentEnvelope extends SuccessEnvelope {
+  @ApiProperty({ type: AppointmentResponse }) data: AppointmentResponse;
+}
+
+export class AppointmentListEnvelope extends SuccessEnvelope {
+  @ApiProperty({ type: [AppointmentResponse] }) data: AppointmentResponse[];
+}
+
+export class ErrorEnvelope {
+  @ApiProperty({ example: false }) success: boolean;
+  @ApiProperty() statusCode: number;
+  @ApiProperty({ example: 'NO_CAPACITY' }) code: string;
+  @ApiProperty({
+    oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+    description: 'Array of field messages for VALIDATION_ERROR',
+  })
+  message: string | string[];
+  @ApiProperty() path: string;
+  @ApiProperty() timestamp: string;
+}

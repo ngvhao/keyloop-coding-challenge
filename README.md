@@ -27,8 +27,7 @@ This starts PostgreSQL and the API on `http://localhost:3000`. On start the API 
 ```bash
 npm ci
 docker compose up -d db
-npm run migration:run
-npm run seed
+npm run seed   # runs the migrations first, then upserts the seed data
 npm run start:dev
 ```
 
@@ -47,6 +46,7 @@ Configuration is by environment variables, all optional:
 npm test            # unit tests, no Docker needed
 npm run test:int    # integration + e2e against real PostgreSQL (Testcontainers, needs Docker)
 npm run test:all    # both
+npm run lint        # check only; `npm run lint:fix` applies fixes
 ```
 
 The concurrency e2e test fires 20 parallel bookings for one bay and technician and asserts exactly 9 succeed, 11 get `NO_CAPACITY`, and no two confirmed segments overlap.
@@ -64,7 +64,7 @@ The concurrency e2e test fires 20 parallel bookings for one bay and technician a
 
 Timestamps in requests must carry an offset (`Z` or `+07:00`), otherwise `400 VALIDATION_ERROR`. Responses use `+07:00`. Successes and errors use a fixed envelope with a machine-readable `code` on errors (`NO_CAPACITY`, `VEHICLE_ALREADY_BOOKED`, `DEALERSHIP_CLOSED`, ...); see the design document.
 
-- Runnable cURL walk-through using the seeded IDs: [`docs/curl-examples.sh`](docs/curl-examples.sh) (`bash docs/curl-examples.sh` against a running stack).
+- Runnable cURL walk-through using the seeded IDs: [`docs/curl-examples.sh`](docs/curl-examples.sh) (`bash docs/curl-examples.sh` against a running stack). Its dates are fixed in 2027 for reproducibility; once they are in the past, edit them to a future Monday/Tuesday.
 - OpenAPI spec: [`openapi.json`](openapi.json). Regenerate with `npm run openapi`. This boots the app, so the database must be up (`docker compose up -d db`).
 
 ## Design decisions

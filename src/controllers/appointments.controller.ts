@@ -1,4 +1,5 @@
 import {
+  applyDecorators,
   Body,
   Controller,
   Get,
@@ -10,12 +11,27 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
-import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiOkResponse,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
-import { AppointmentResponse } from '../dto/appointment.response';
+import {
+  AppointmentEnvelope,
+  AppointmentListEnvelope,
+  ErrorEnvelope,
+} from '../dto/appointment.response';
 import { BookAppointmentDto } from '../dto/book-appointment.dto';
 import { ListAppointmentsQuery } from '../dto/list-appointments.query';
 import { AppointmentsService } from '../services/appointments.service';
+
+const error = (status: number, description: string) =>
+  ApiResponse({ status, description, type: ErrorEnvelope });
+const idParam = ApiParam({ name: 'id', format: 'uuid' });
 
 @ApiTags('appointments')
 @Controller('appointments')
@@ -23,11 +39,25 @@ export class AppointmentsController {
   constructor(private readonly service: AppointmentsService) {}
 
   @Post()
-  @ApiHeader({ name: 'Idempotency-Key', required: false })
-  @ApiOkResponse({
-    type: AppointmentResponse,
-    description: '201 new, 200 replay',
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: false,
+    description: 'Repeat the same key to replay the original booking (200)',
   })
+  @ApiCreatedResponse({ type: AppointmentEnvelope, description: 'Booked' })
+  @ApiOkResponse({
+    type: AppointmentEnvelope,
+    description: 'Idempotent replay of an existing booking',
+  })
+  @applyDecorators(
+    error(400, 'VALIDATION_ERROR'),
+    error(404, 'NOT_FOUND (dealership, customer, vehicle or service type)'),
+    error(409, 'NO_CAPACITY, VEHICLE_ALREADY_BOOKED or CONCURRENT_CONFLICT'),
+    error(
+      422,
+      'ARRIVAL_IN_PAST, VEHICLE_NOT_OWNED, DEALERSHIP_CLOSED or SERVICE_NOT_OFFERED',
+    ),
+  )
   async book(
     @Body() dto: BookAppointmentDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
@@ -42,20 +72,28 @@ export class AppointmentsController {
   }
 
   @Get()
-  @ApiOkResponse({ type: [AppointmentResponse] })
+  @ApiOkResponse({ type: AppointmentListEnvelope })
+  @error(400, 'VALIDATION_ERROR')
   list(@Query() q: ListAppointmentsQuery) {
     return this.service.listForDay(q.dealershipId, q.date);
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: AppointmentResponse })
+  @idParam
+  @ApiOkResponse({ type: AppointmentEnvelope })
+  @error(400, 'VALIDATION_ERROR (malformed id)')
+  @error(404, 'NOT_FOUND')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getById(id);
   }
 
   @Post(':id/cancel')
   @HttpCode(200)
-  @ApiOkResponse({ type: AppointmentResponse })
+  @idParam
+  @ApiOkResponse({ type: AppointmentEnvelope })
+  @error(400, 'VALIDATION_ERROR (malformed id)')
+  @error(404, 'NOT_FOUND')
+  @error(422, 'APPOINTMENT_STARTED')
   cancel(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.cancel(id);
   }

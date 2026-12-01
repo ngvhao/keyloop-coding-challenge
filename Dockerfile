@@ -12,6 +12,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+USER node
 EXPOSE 3000
 # The seed script runs migrations first, then upserts seed data; the app also migrates on boot.
 CMD ["sh", "-c", "node dist/seed/run-seed.js && node dist/main.js"]

@@ -8,7 +8,7 @@ A customer brings a vehicle to a dealership workshop at a chosen arrival time fo
 
 In scope: book, fetch, list by day and cancel appointments; no double-booking of a bay, technician or vehicle, including under concurrent requests and several app instances; tests that prove the rules.
 
-Out of scope (see section 9): authentication, master-data CRUD, frontend, rescheduling, holidays and time off, multi-tenancy, multiple time zones, notifications, pricing.
+Out of scope (see section 10): authentication, master-data CRUD, frontend, rescheduling, holidays and time off, multi-tenancy, multiple time zones, notifications, pricing.
 
 ## 2. Architecture
 
@@ -207,7 +207,7 @@ Greedy is enough because services keep their order and every segment has a fixed
 ## 8. Observability
 
 - **Logs.** `nestjs-pino`, single-line JSON to stdout. Request bodies are never logged. Each request has an id taken from `X-Request-Id` or generated, and echoed in the response header. The booking outcome is logged with dealership, appointment id, segment count, retry count and error code. `/health` and `/metrics` are not access-logged.
-- **Metrics.** `booking_requests_total{outcome}`, `booking_duration_seconds` histogram, `booking_retries_total`, plus default Node.js process metrics, at `/metrics`.
+- **Metrics.** `booking_requests_total{outcome}` (`confirmed`, `idempotent_replay`, `no_capacity`, `closed`, `not_offered`, `vehicle_conflict`, `conflict`, `rejected` for other 4xx, `error` for unexpected 500s), `booking_duration_seconds` histogram, `booking_retries_total`, plus default Node.js process metrics, at `/metrics`.
 - **Health.** `/health` checks database connectivity and returns `503` when the database is down.
 - **Tracing (plan, not implemented).** Add OpenTelemetry auto-instrumentation for HTTP, NestJS and `pg`, exported over OTLP to a collector (Jaeger or Tempo). Attach the request id and dealership id to spans so a slow booking can be traced from the HTTP request through the advisory lock wait, the scheduling reads and the insert. The `booking_retries_total` metric and trace spans together would show lock contention.
 
