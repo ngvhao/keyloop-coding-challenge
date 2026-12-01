@@ -67,21 +67,27 @@ const cmd = {
 
 function setup(insert: jest.Mock, findByKey: jest.Mock = jest.fn()) {
   const ds = { transaction: (cb: (em: unknown) => unknown) => cb({}) };
-  const scheduling = {
-    findBookingRefs: jest.fn().mockResolvedValue({
-      dealership: {},
-      customer: {},
-      vehicle: { customerId: 'c1' },
-      serviceTypes: [{ id: 'st', isActive: true }],
-    }),
-    lockDealership: jest.fn(),
-    loadContext: jest.fn(),
-  };
+  const repo = (methods: Record<string, unknown>) => methods as never;
   const metrics = new MetricsService();
   const service = new AppointmentsService(
     ds as never,
-    { findByIdempotencyKey: findByKey, insert } as never,
-    scheduling as never,
+    repo({
+      findById: jest.fn().mockResolvedValue({}),
+      lockForBooking: jest.fn(),
+    }),
+    repo({ findForDay: jest.fn().mockResolvedValue(null) }),
+    repo({
+      findByIdsInOrder: jest
+        .fn()
+        .mockResolvedValue([{ id: 'st', isActive: true }]),
+    }),
+    repo({ findByDealershipWithServiceTypes: jest.fn().mockResolvedValue([]) }),
+    repo({ findByDealershipWithSkills: jest.fn().mockResolvedValue([]) }),
+    repo({ findForDay: jest.fn().mockResolvedValue([]) }),
+    repo({ findById: jest.fn().mockResolvedValue({}) }),
+    repo({ findById: jest.fn().mockResolvedValue({ customerId: 'c1' }) }),
+    repo({ findByIdempotencyKey: findByKey, insertWithSegments: insert }),
+    repo({ findConfirmedOverlapping: jest.fn().mockResolvedValue([]) }),
     { now: () => NOW },
     metrics,
   );

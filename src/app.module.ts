@@ -9,9 +9,30 @@ import { HealthController } from './controllers/health.controller';
 import { MetricsController } from './controllers/metrics.controller';
 import { CLOCK, systemClock } from './common/clock';
 import { dataSourceOptions } from './common/data-source';
-import { AppointmentsRepository } from './repositories/appointments.repository';
-import { SchedulingRepository } from './repositories/scheduling.repository';
+import { AppointmentRepository } from './repositories/appointment.repository';
+import { AppointmentSegmentRepository } from './repositories/appointment-segment.repository';
+import { CustomerRepository } from './repositories/customer.repository';
+import { DealershipRepository } from './repositories/dealership.repository';
+import { DealershipOpeningHoursRepository } from './repositories/dealership-opening-hours.repository';
+import { ServiceBayRepository } from './repositories/service-bay.repository';
+import { ServiceTypeRepository } from './repositories/service-type.repository';
+import { TechnicianRepository } from './repositories/technician.repository';
+import { TechnicianWorkingHoursRepository } from './repositories/technician-working-hours.repository';
+import { VehicleRepository } from './repositories/vehicle.repository';
 import { AppointmentsService } from './services/appointments.service';
+
+export const REPOSITORIES = [
+  DealershipRepository,
+  DealershipOpeningHoursRepository,
+  ServiceTypeRepository,
+  ServiceBayRepository,
+  TechnicianRepository,
+  TechnicianWorkingHoursRepository,
+  CustomerRepository,
+  VehicleRepository,
+  AppointmentRepository,
+  AppointmentSegmentRepository,
+];
 
 @Module({
   imports: [
@@ -44,8 +65,7 @@ import { AppointmentsService } from './services/appointments.service';
   providers: [
     AppointmentsService,
     MetricsService,
-    AppointmentsRepository,
-    SchedulingRepository,
+    ...REPOSITORIES,
     { provide: CLOCK, useValue: systemClock },
   ],
 })

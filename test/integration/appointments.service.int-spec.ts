@@ -1,12 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { REPOSITORIES } from '../../src/app.module';
 import { CLOCK } from '../../src/common/clock';
 import { dataSourceOptions } from '../../src/common/data-source';
 import { AppException } from '../../src/common/errors';
 import { MetricsService } from '../../src/common/metrics';
-import { AppointmentsRepository } from '../../src/repositories/appointments.repository';
-import { SchedulingRepository } from '../../src/repositories/scheduling.repository';
 import { AppointmentsService } from '../../src/services/appointments.service';
 import type { BookAppointmentCommand } from '../../src/types/appointment.types';
 import { runSeed } from '../../src/seed/seed';
@@ -47,8 +46,7 @@ describe('AppointmentsService', () => {
       providers: [
         AppointmentsService,
         MetricsService,
-        AppointmentsRepository,
-        SchedulingRepository,
+        ...REPOSITORIES,
         { provide: CLOCK, useValue: clock },
       ],
     }).compile();

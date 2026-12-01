@@ -1,7 +1,12 @@
 import type { Appointment } from '../entities/appointment.entity';
 import type { AppointmentSegment } from '../entities/appointment-segment.entity';
+import type { DealershipOpeningHours } from '../entities/dealership-opening-hours.entity';
+import type { ServiceBay } from '../entities/service-bay.entity';
 import type { ServiceType } from '../entities/service-type.entity';
+import type { Technician } from '../entities/technician.entity';
+import type { TechnicianWorkingHours } from '../entities/technician-working-hours.entity';
 import type { ScheduleInput } from './scheduler.types';
+import type { LocalDay } from './time.types';
 
 export type AppointmentStatus = 'CONFIRMED' | 'CANCELLED';
 
@@ -85,14 +90,16 @@ export type SegmentRow = Pick<
 >;
 
 /** Everything the scheduler needs except the arrival instant. */
-export type ScheduleContext = Omit<ScheduleInput, 'arrivalAt'> & {
-  serviceTypes: ServiceType[];
-};
+export type ScheduleContext = Omit<ScheduleInput, 'arrivalAt'>;
 
-/** Raw row of the busy-segment lookup. */
-export interface BusySegmentRow {
-  bay_id: string;
-  technician_id: string;
-  start_at: Date;
-  end_at: Date;
+/** Rows loaded for one booking day, input of `buildScheduleContext`. */
+export interface ScheduleContextSource {
+  day: LocalDay;
+  openingHours: DealershipOpeningHours | null;
+  serviceTypes: ServiceType[];
+  bays: ServiceBay[];
+  technicians: Technician[];
+  shifts: TechnicianWorkingHours[];
+  busySegments: AppointmentSegment[];
+  zone: string;
 }
