@@ -7,10 +7,8 @@ import { AppException } from '../../src/common/errors';
 import { MetricsService } from '../../src/common/metrics';
 import { AppointmentsRepository } from '../../src/repositories/appointments.repository';
 import { SchedulingRepository } from '../../src/repositories/scheduling.repository';
-import {
-  AppointmentsService,
-  BookAppointmentCommand,
-} from '../../src/services/appointments.service';
+import { AppointmentsService } from '../../src/services/appointments.service';
+import type { BookAppointmentCommand } from '../../src/types/appointment.types';
 import { runSeed } from '../../src/seed/seed';
 import { SEED } from '../../src/seed/seed-data';
 import { startDb, truncateAll } from './setup/pg';

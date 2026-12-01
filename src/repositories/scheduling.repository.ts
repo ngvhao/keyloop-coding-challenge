@@ -9,12 +9,13 @@ import { ServiceType } from '../entities/service-type.entity';
 import { Technician } from '../entities/technician.entity';
 import { TechnicianWorkingHours } from '../entities/technician-working-hours.entity';
 import { Vehicle } from '../entities/vehicle.entity';
-import { ScheduleInput } from '../services/scheduler';
-import { dayWindow, Window, windowOn } from '../services/time';
-
-export type ScheduleContext = Omit<ScheduleInput, 'arrivalAt'> & {
-  serviceTypes: ServiceType[];
-};
+import { dayWindow, windowOn } from '../services/time';
+import type {
+  BusySegmentRow,
+  ScheduleContext,
+} from '../types/appointment.types';
+import type { BusyWindows } from '../types/scheduler.types';
+import type { LocalDay } from '../types/time.types';
 
 @Injectable()
 export class SchedulingRepository {
@@ -46,7 +47,7 @@ export class SchedulingRepository {
   async loadContext(
     em: EntityManager,
     dealershipId: string,
-    day: { date: string; isoWeekday: number },
+    day: LocalDay,
     serviceTypeIds: string[],
   ): Promise<ScheduleContext> {
     const zone = config.appTimezone;
@@ -71,12 +72,7 @@ export class SchedulingRepository {
       dayOfWeek: day.isoWeekday,
     });
     const range = dayWindow(day.date, zone);
-    const busyRows: {
-      bay_id: string;
-      technician_id: string;
-      start_at: Date;
-      end_at: Date;
-    }[] = await em.query(
+    const busyRows: BusySegmentRow[] = await em.query(
       `SELECT bay_id, technician_id, start_at, end_at FROM appointment_services
        WHERE status = 'CONFIRMED'
          AND tstzrange(start_at, end_at, '[)') && tstzrange($1, $2, '[)')
@@ -84,10 +80,7 @@ export class SchedulingRepository {
       [new Date(range.start), new Date(range.end), bayIds, techIds],
     );
 
-    const busy = {
-      bays: {} as Record<string, Window[]>,
-      technicians: {} as Record<string, Window[]>,
-    };
+    const busy: BusyWindows = { bays: {}, technicians: {} };
     for (const r of busyRows) {
       const w = { start: r.start_at.getTime(), end: r.end_at.getTime() };
       if (bayIds.includes(r.bay_id)) (busy.bays[r.bay_id] ??= []).push(w);

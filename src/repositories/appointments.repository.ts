@@ -2,30 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Appointment } from '../entities/appointment.entity';
 import { AppointmentSegment } from '../entities/appointment-segment.entity';
-import { Window } from '../services/time';
-
-export type AppointmentHeader = Pick<
-  Appointment,
-  | 'dealershipId'
-  | 'customerId'
-  | 'vehicleId'
-  | 'status'
-  | 'arrivalAt'
-  | 'estimatedCompletionAt'
-  | 'idempotencyKey'
-  | 'notes'
->;
-export type SegmentRow = Pick<
-  AppointmentSegment,
-  | 'sequence'
-  | 'serviceTypeId'
-  | 'bayId'
-  | 'technicianId'
-  | 'startAt'
-  | 'endAt'
-  | 'durationMinutes'
-  | 'status'
->;
+import type { AppointmentHeader, SegmentRow } from '../types/appointment.types';
+import type { Window } from '../types/time.types';
 
 @Injectable()
 export class AppointmentsRepository {

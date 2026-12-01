@@ -9,6 +9,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
+import type { AppointmentStatus } from '../types/appointment.types';
 import { AppointmentSegment } from './appointment-segment.entity';
 import { Customer } from './customer.entity';
 import { Dealership } from './dealership.entity';
@@ -29,7 +30,7 @@ export class Appointment {
   @ManyToOne(() => Vehicle)
   @JoinColumn({ name: 'vehicle_id' })
   vehicle: Relation<Vehicle>;
-  @Column({ type: 'varchar' }) status: 'CONFIRMED' | 'CANCELLED';
+  @Column({ type: 'varchar' }) status: AppointmentStatus;
   @Column({ name: 'arrival_at', type: 'timestamptz' }) arrivalAt: Date;
   @Column({ name: 'estimated_completion_at', type: 'timestamptz' })
   estimatedCompletionAt: Date;

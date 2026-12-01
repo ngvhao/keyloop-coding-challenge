@@ -1,10 +1,10 @@
 import { windowOn } from '../../src/services/time';
-import {
-  schedule,
+import { schedule } from '../../src/services/scheduler';
+import type {
   ScheduleInput,
   SchedulerBay,
   SchedulerTechnician,
-} from '../../src/services/scheduler';
+} from '../../src/types/scheduler.types';
 
 const ZONE = 'Asia/Ho_Chi_Minh';
 const at = (t: string) => windowOn('2027-03-01', t, t, ZONE).start;

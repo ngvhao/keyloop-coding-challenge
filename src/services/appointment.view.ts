@@ -1,28 +1,6 @@
 import { Appointment } from '../entities/appointment.entity';
+import type { AppointmentView } from '../types/appointment.types';
 import { formatLocal } from './time';
-
-export interface AppointmentSegmentView {
-  sequence: number;
-  serviceTypeId: string;
-  bayId: string;
-  technicianId: string;
-  startAt: string;
-  endAt: string;
-  durationMinutes: number;
-}
-
-export interface AppointmentView {
-  id: string;
-  status: 'CONFIRMED' | 'CANCELLED';
-  dealershipId: string;
-  customerId: string;
-  vehicleId: string;
-  arrivalAt: string;
-  estimatedCompletionAt: string;
-  notes: string | null;
-  cancelledAt: string | null;
-  services: AppointmentSegmentView[];
-}
 
 export function toView(a: Appointment, zone: string): AppointmentView {
   return {

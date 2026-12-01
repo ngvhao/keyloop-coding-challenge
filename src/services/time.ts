@@ -1,9 +1,5 @@
 import { DateTime } from 'luxon';
-
-export interface Window {
-  start: number;
-  end: number;
-}
+import type { LocalDay, Window } from '../types/time.types';
 
 /** Epoch ms, or null when the offset is missing or the value is invalid. */
 export function parseIsoWithOffset(value: string): number | null {
@@ -12,10 +8,7 @@ export function parseIsoWithOffset(value: string): number | null {
   return dt.isValid ? dt.toMillis() : null;
 }
 
-export function localDayOf(
-  instant: number,
-  zone: string,
-): { date: string; isoWeekday: number } {
+export function localDayOf(instant: number, zone: string): LocalDay {
   const dt = DateTime.fromMillis(instant, { zone });
   return { date: dt.toISODate()!, isoWeekday: dt.weekday };
 }

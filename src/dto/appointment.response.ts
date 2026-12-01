@@ -1,8 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type {
   AppointmentSegmentView,
+  AppointmentStatus,
   AppointmentView,
-} from '../services/appointment.view';
+} from '../types/appointment.types';
 
 export class AppointmentSegmentResponse implements AppointmentSegmentView {
   @ApiProperty() sequence: number;
@@ -17,7 +18,7 @@ export class AppointmentSegmentResponse implements AppointmentSegmentView {
 export class AppointmentResponse implements AppointmentView {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: ['CONFIRMED', 'CANCELLED'] })
-  status: 'CONFIRMED' | 'CANCELLED';
+  status: AppointmentStatus;
   @ApiProperty({ format: 'uuid' }) dealershipId: string;
   @ApiProperty({ format: 'uuid' }) customerId: string;
   @ApiProperty({ format: 'uuid' }) vehicleId: string;

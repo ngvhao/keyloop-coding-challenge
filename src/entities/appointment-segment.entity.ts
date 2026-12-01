@@ -8,6 +8,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
+import type { AppointmentStatus } from '../types/appointment.types';
 import { Appointment } from './appointment.entity';
 import { ServiceBay } from './service-bay.entity';
 import { ServiceType } from './service-type.entity';
@@ -37,7 +38,7 @@ export class AppointmentSegment {
   @Column({ name: 'start_at', type: 'timestamptz' }) startAt: Date;
   @Column({ name: 'end_at', type: 'timestamptz' }) endAt: Date;
   @Column({ name: 'duration_minutes', type: 'int' }) durationMinutes: number;
-  @Column({ type: 'varchar' }) status: 'CONFIRMED' | 'CANCELLED';
+  @Column({ type: 'varchar' }) status: AppointmentStatus;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

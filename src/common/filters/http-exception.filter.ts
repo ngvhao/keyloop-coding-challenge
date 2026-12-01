@@ -8,7 +8,8 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { config } from '../config';
-import { AppException, ErrorCode } from '../errors';
+import { AppException } from '../errors';
+import type { ErrorCode } from '../../types/error.types';
 import { formatLocal } from '../../services/time';
 
 function codeFor(exception: unknown, status: number): ErrorCode {

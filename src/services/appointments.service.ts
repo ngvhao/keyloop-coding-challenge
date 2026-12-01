@@ -1,27 +1,24 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
 import { CLOCK } from '../common/clock';
-import type { Clock } from '../common/clock';
 import { config } from '../common/config';
 import { MetricsService } from '../common/metrics';
-import { AppException, ErrorCode } from '../common/errors';
+import { AppException } from '../common/errors';
 import { AppointmentsRepository } from '../repositories/appointments.repository';
 import { SchedulingRepository } from '../repositories/scheduling.repository';
-import { AppointmentView, toView } from './appointment.view';
-import { schedule, ScheduleFailure } from './scheduler';
+import type {
+  AppointmentView,
+  BookAppointmentCommand,
+  BookingOutcome,
+  BookingStats,
+  BookResult,
+} from '../types/appointment.types';
+import type { Clock } from '../types/clock.types';
+import type { ErrorCode, PgDriverError } from '../types/error.types';
+import type { ScheduleFailure } from '../types/scheduler.types';
+import { toView } from './appointment.view';
+import { schedule } from './scheduler';
 import { dayWindow, localDayOf, parseIsoWithOffset } from './time';
-
-export interface BookAppointmentCommand {
-  dealershipId: string;
-  customerId: string;
-  vehicleId: string;
-  serviceTypeIds: string[];
-  arrivalAt: string;
-  notes?: string;
-  idempotencyKey?: string;
-}
-
-type BookResult = { appointment: AppointmentView; created: boolean };
 
 const MAX_ATTEMPTS = 3;
 const VEHICLE_OVERLAP = 'appointments_vehicle_no_overlap';
@@ -33,7 +30,7 @@ const FAILURE_STATUS: Record<ScheduleFailure, number> = {
   NO_CAPACITY: HttpStatus.CONFLICT,
 };
 
-const OUTCOME_BY_CODE: Partial<Record<ErrorCode, string>> = {
+const OUTCOME_BY_CODE: Partial<Record<ErrorCode, BookingOutcome>> = {
   NO_CAPACITY: 'no_capacity',
   DEALERSHIP_CLOSED: 'closed',
   SERVICE_NOT_OFFERED: 'not_offered',
@@ -48,9 +45,9 @@ const notFound = (what: string, id: string) =>
     `${what} ${id} not found`,
   );
 
-function pgError(e: unknown): { code?: string; constraint?: string } | null {
+function pgError(e: unknown): PgDriverError | null {
   return e instanceof QueryFailedError
-    ? (e.driverError as { code?: string; constraint?: string })
+    ? (e.driverError as PgDriverError)
     : null;
 }
 
@@ -69,8 +66,8 @@ export class AppointmentsService {
 
   async book(cmd: BookAppointmentCommand): Promise<BookResult> {
     const stop = this.metrics.bookingDuration.startTimer();
-    const stats = { retries: 0 };
-    let outcome: string | undefined;
+    const stats: BookingStats = { retries: 0 };
+    let outcome: BookingOutcome | undefined;
     let errorCode: string | undefined;
     let result: BookResult | undefined;
     try {
@@ -103,7 +100,7 @@ export class AppointmentsService {
 
   private async bookWithRetry(
     cmd: BookAppointmentCommand,
-    stats: { retries: number },
+    stats: BookingStats,
   ): Promise<BookResult> {
     const arrivalAt = parseIsoWithOffset(cmd.arrivalAt);
     if (arrivalAt === null) {
