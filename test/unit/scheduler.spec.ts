@@ -149,6 +149,15 @@ describe('schedule', () => {
     });
   });
 
+  it('reports NO_CAPACITY when the only skilled technician has no shift', () => {
+    const r = schedule(input({ technicians: [{ ...TA, shift: null }, TB] }));
+    expect(r).toEqual({
+      ok: false,
+      reason: 'NO_CAPACITY',
+      serviceTypeId: 'oil',
+    });
+  });
+
   it('allows back-to-back', () => {
     const r = segs(
       schedule(

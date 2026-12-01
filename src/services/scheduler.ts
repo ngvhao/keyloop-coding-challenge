@@ -78,7 +78,7 @@ export function schedule(input: ScheduleInput): ScheduleResult {
       (b) => b.isActive && b.serviceTypeIds.includes(s.serviceTypeId),
     ),
     techs: input.technicians.filter(
-      (t) => t.isActive && t.shift && t.skillIds.includes(s.requiredSkillId),
+      (t) => t.isActive && t.skillIds.includes(s.requiredSkillId),
     ),
   }));
   for (const c of candidates) {
@@ -102,7 +102,8 @@ export function schedule(input: ScheduleInput): ScheduleResult {
     for (const b of bays)
       for (const w of input.busy.bays[b.id] ?? [])
         if (w.end >= cursor) times.add(w.end);
-    for (const t of techs) {
+    const rostered = techs.filter((t) => t.shift);
+    for (const t of rostered) {
       for (const w of input.busy.technicians[t.id] ?? [])
         if (w.end >= cursor) times.add(w.end);
       if (t.shift!.start >= cursor) times.add(t.shift!.start);
@@ -114,7 +115,7 @@ export function schedule(input: ScheduleInput): ScheduleResult {
       const freeBays = bays.filter(
         (b) => !overlaps(input.busy.bays[b.id], t, t + d),
       );
-      const freeTechs = techs.filter(
+      const freeTechs = rostered.filter(
         (x) =>
           x.shift!.start <= t &&
           t + d <= x.shift!.end &&
