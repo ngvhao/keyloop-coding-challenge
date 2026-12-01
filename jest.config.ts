@@ -6,6 +6,7 @@ const config: Config = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   testRegex: '\.spec\.ts$',
   transform: { '^.+\.ts$': 'ts-jest' },
+  setupFiles: ['<rootDir>/test/setup/silent-logs.ts'],
   testEnvironment: 'node',
 };
 

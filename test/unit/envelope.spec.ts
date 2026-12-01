@@ -46,7 +46,7 @@ describe('envelope', () => {
     const mod = await Test.createTestingModule({
       controllers: [TestController],
     }).compile();
-    app = mod.createNestApplication();
+    app = mod.createNestApplication({ logger: false });
     app.useGlobalInterceptors(new ResponseInterceptor());
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(
