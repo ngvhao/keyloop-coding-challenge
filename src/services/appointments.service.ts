@@ -1,0 +1,256 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
+import { CLOCK } from '../common/clock';
+import type { Clock } from '../common/clock';
+import { config } from '../common/config';
+import { AppException } from '../common/errors';
+import { AppointmentsRepository } from '../repositories/appointments.repository';
+import { SchedulingRepository } from '../repositories/scheduling.repository';
+import { AppointmentView, toView } from './appointment.view';
+import { schedule, ScheduleFailure } from './scheduler';
+import { dayWindow, localDayOf, parseIsoWithOffset } from './time';
+
+export interface BookAppointmentCommand {
+  dealershipId: string;
+  customerId: string;
+  vehicleId: string;
+  serviceTypeIds: string[];
+  arrivalAt: string;
+  notes?: string;
+  idempotencyKey?: string;
+}
+
+type BookResult = { appointment: AppointmentView; created: boolean };
+
+const MAX_ATTEMPTS = 3;
+const VEHICLE_OVERLAP = 'appointments_vehicle_no_overlap';
+const IDEMPOTENCY_UNIQUE = 'appointments_idempotency_key_key';
+
+const FAILURE_STATUS: Record<ScheduleFailure, number> = {
+  DEALERSHIP_CLOSED: HttpStatus.UNPROCESSABLE_ENTITY,
+  SERVICE_NOT_OFFERED: HttpStatus.UNPROCESSABLE_ENTITY,
+  NO_CAPACITY: HttpStatus.CONFLICT,
+};
+
+const notFound = (what: string, id: string) =>
+  new AppException(
+    'NOT_FOUND',
+    HttpStatus.NOT_FOUND,
+    `${what} ${id} not found`,
+  );
+
+function pgError(e: unknown): { code?: string; constraint?: string } | null {
+  return e instanceof QueryFailedError
+    ? (e.driverError as { code?: string; constraint?: string })
+    : null;
+}
+
+@Injectable()
+export class AppointmentsService {
+  private readonly zone = config.appTimezone;
+
+  constructor(
+    private readonly ds: DataSource,
+    private readonly appointments: AppointmentsRepository,
+    private readonly scheduling: SchedulingRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  async book(cmd: BookAppointmentCommand): Promise<BookResult> {
+    const arrivalAt = parseIsoWithOffset(cmd.arrivalAt);
+    if (arrivalAt === null) {
+      throw new AppException(
+        'VALIDATION_ERROR',
+        HttpStatus.BAD_REQUEST,
+        'arrivalAt must be an ISO 8601 timestamp with offset',
+      );
+    }
+    const existing = await this.existing(cmd.idempotencyKey);
+    if (existing) return existing;
+    if (arrivalAt <= this.clock.now()) {
+      throw new AppException(
+        'ARRIVAL_IN_PAST',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'arrivalAt must be in the future',
+      );
+    }
+    await this.checkRefs(cmd);
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.ds.transaction((em) =>
+          this.bookOnce(em, cmd, arrivalAt),
+        );
+      } catch (e) {
+        const pg = pgError(e);
+        if (pg?.code === '23505' && pg.constraint === IDEMPOTENCY_UNIQUE) {
+          const hit = await this.existing(cmd.idempotencyKey);
+          if (hit) return hit;
+        }
+        if (pg?.code !== '23P01') throw e;
+        if (pg.constraint === VEHICLE_OVERLAP) {
+          throw new AppException(
+            'VEHICLE_ALREADY_BOOKED',
+            HttpStatus.CONFLICT,
+            'Vehicle already has an overlapping appointment',
+          );
+        }
+        if (attempt >= MAX_ATTEMPTS) {
+          throw new AppException(
+            'CONCURRENT_CONFLICT',
+            HttpStatus.CONFLICT,
+            'Resources were taken concurrently; please retry',
+          );
+        }
+      }
+    }
+  }
+
+  async getById(id: string): Promise<AppointmentView> {
+    const a = await this.appointments.findById(id);
+    if (!a) throw notFound('Appointment', id);
+    return toView(a, this.zone);
+  }
+
+  async listForDay(
+    dealershipId: string,
+    date: string,
+  ): Promise<AppointmentView[]> {
+    const rows = await this.appointments.listForDay(
+      dealershipId,
+      dayWindow(date, this.zone),
+    );
+    return rows.map((a) => toView(a, this.zone));
+  }
+
+  async cancel(id: string): Promise<AppointmentView> {
+    const a = await this.appointments.findById(id);
+    if (!a) throw notFound('Appointment', id);
+    if (a.status === 'CANCELLED') return toView(a, this.zone);
+    if (a.arrivalAt.getTime() <= this.clock.now()) {
+      throw new AppException(
+        'APPOINTMENT_STARTED',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'Appointment arrival time has passed; it can no longer be cancelled',
+      );
+    }
+    const updated = await this.ds.transaction(async (em) => {
+      await this.appointments.setStatusCancelled(
+        em,
+        id,
+        new Date(this.clock.now()),
+      );
+      return this.appointments.findById(id, em);
+    });
+    return toView(updated!, this.zone);
+  }
+
+  private async existing(key?: string): Promise<BookResult | null> {
+    if (!key) return null;
+    const a = await this.appointments.findByIdempotencyKey(key);
+    return a ? { appointment: toView(a, this.zone), created: false } : null;
+  }
+
+  private async checkRefs(cmd: BookAppointmentCommand): Promise<void> {
+    const { dealership, customer, vehicle, serviceTypes } =
+      await this.scheduling.findBookingRefs(
+        cmd.dealershipId,
+        cmd.customerId,
+        cmd.vehicleId,
+        cmd.serviceTypeIds,
+      );
+    if (!dealership) throw notFound('Dealership', cmd.dealershipId);
+    if (!customer) throw notFound('Customer', cmd.customerId);
+    if (!vehicle) throw notFound('Vehicle', cmd.vehicleId);
+    const missing = cmd.serviceTypeIds.find(
+      (id) => !serviceTypes.some((s) => s.id === id),
+    );
+    if (missing) throw notFound('Service type', missing);
+    const inactive = serviceTypes.find((s) => !s.isActive);
+    if (inactive) {
+      throw new AppException(
+        'SERVICE_NOT_OFFERED',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        `Service type ${inactive.id} is not offered`,
+      );
+    }
+    if (vehicle.customerId !== cmd.customerId) {
+      throw new AppException(
+        'VEHICLE_NOT_OWNED',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'Vehicle does not belong to the customer',
+      );
+    }
+  }
+
+  private async bookOnce(
+    em: EntityManager,
+    cmd: BookAppointmentCommand,
+    arrivalAt: number,
+  ): Promise<BookResult> {
+    await this.scheduling.lockDealership(em, cmd.dealershipId);
+    // Re-check under the lock: a concurrent request with the same key may have just committed.
+    if (cmd.idempotencyKey) {
+      const a = await this.appointments.findByIdempotencyKey(
+        cmd.idempotencyKey,
+        em,
+      );
+      if (a) return { appointment: toView(a, this.zone), created: false };
+    }
+    const day = localDayOf(arrivalAt, this.zone);
+    const ctx = await this.scheduling.loadContext(
+      em,
+      cmd.dealershipId,
+      day,
+      cmd.serviceTypeIds,
+    );
+    const result = schedule({ ...ctx, arrivalAt });
+    if (!result.ok) {
+      throw new AppException(
+        result.reason,
+        FAILURE_STATUS[result.reason],
+        this.failureMessage(result.reason, day.date, result.serviceTypeId),
+      );
+    }
+    const segs = result.segments;
+    const appointment = await this.appointments.insert(
+      em,
+      {
+        dealershipId: cmd.dealershipId,
+        customerId: cmd.customerId,
+        vehicleId: cmd.vehicleId,
+        status: 'CONFIRMED',
+        arrivalAt: new Date(arrivalAt),
+        estimatedCompletionAt: new Date(segs[segs.length - 1].end),
+        idempotencyKey: cmd.idempotencyKey ?? null,
+        notes: cmd.notes ?? null,
+      },
+      segs.map((s) => ({
+        sequence: s.sequence,
+        serviceTypeId: s.serviceTypeId,
+        bayId: s.bayId,
+        technicianId: s.technicianId,
+        startAt: new Date(s.start),
+        endAt: new Date(s.end),
+        durationMinutes: s.durationMinutes,
+        status: 'CONFIRMED',
+      })),
+    );
+    return { appointment: toView(appointment, this.zone), created: true };
+  }
+
+  private failureMessage(
+    reason: ScheduleFailure,
+    date: string,
+    serviceTypeId?: string,
+  ): string {
+    switch (reason) {
+      case 'DEALERSHIP_CLOSED':
+        return `Dealership is closed at the requested arrival time on ${date}`;
+      case 'SERVICE_NOT_OFFERED':
+        return `Service type ${serviceTypeId} is not offered at this dealership`;
+      case 'NO_CAPACITY':
+        return `Cannot fit all services before closing time on ${date}`;
+    }
+  }
+}

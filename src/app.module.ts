@@ -1,4 +1,18 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CLOCK, systemClock } from './common/clock';
+import { dataSourceOptions } from './common/data-source';
+import { AppointmentsRepository } from './repositories/appointments.repository';
+import { SchedulingRepository } from './repositories/scheduling.repository';
+import { AppointmentsService } from './services/appointments.service';
 
-@Module({})
+@Module({
+  imports: [TypeOrmModule.forRoot(dataSourceOptions())],
+  providers: [
+    AppointmentsService,
+    AppointmentsRepository,
+    SchedulingRepository,
+    { provide: CLOCK, useValue: systemClock },
+  ],
+})
 export class AppModule {}
