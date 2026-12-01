@@ -15,6 +15,7 @@ Decisions from the design session. "AI proposed" is the assistant's suggestion. 
 | 2026-12-01 | Organise folders with DDD names (`domain/`, `application/`, `infrastructure/`). | Plain layers: `controllers`, `services`, `repositories`, `entities`, `dto`. | The project is small. Plain layers are easier to read and navigate. |
 | 2026-12-01 | Write a new response interceptor and exception filter. | Reuse the author's own `ResponseInterceptor` and `HttpExceptionFilter` with four changes. | The author's code already fits the envelope. Four targeted changes avoid rewriting working code. |
 | 2026-12-01 | Keep the old `LoggerInterceptor`. | Use `nestjs-pino` instead. | It gives single-line JSON logs, request IDs and body redaction without custom code. |
+| 2026-12-01 | Group queries by use case into 2 repositories (`SchedulingRepository`, `AppointmentsRepository`), with some raw SQL. | After reviewing the finished branch, the author asked for one repository per entity, shared types in `src/types/`, and fewer raw queries. | Per-entity repositories make queries reusable and put each fix in one place. TypeORM QueryBuilder replaces raw SQL except the advisory lock and the health probe. |
 
 ## Implementation phase
 
