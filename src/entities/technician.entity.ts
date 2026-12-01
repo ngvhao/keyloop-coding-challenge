@@ -15,14 +15,22 @@ import { Skill } from './skill.entity';
 
 @Entity('technicians')
 export class Technician {
-  @PrimaryGeneratedColumn('uuid') id: string;
-  @Column({ name: 'dealership_id', type: 'uuid' }) dealershipId: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'dealership_id', type: 'uuid' })
+  dealershipId: string;
+
   @ManyToOne(() => Dealership)
   @JoinColumn({ name: 'dealership_id' })
   dealership: Relation<Dealership>;
-  @Column({ name: 'full_name', type: 'varchar' }) fullName: string;
+
+  @Column({ name: 'full_name', type: 'varchar' })
+  fullName: string;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
+
   @ManyToMany(() => Skill)
   @JoinTable({
     name: 'technician_skills',
@@ -30,8 +38,10 @@ export class Technician {
     inverseJoinColumn: { name: 'skill_id' },
   })
   skills: Relation<Skill[]>;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
+
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
