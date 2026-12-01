@@ -9,15 +9,23 @@ const week = (weekdayEnd: string, satEnd: string): [number, string][] => [
 
 export async function runSeed(ds: DataSource): Promise<void> {
   const qr = ds.createQueryRunner();
+  // Seed rows use column names; TypeORM resolves the table's metadata and wants property names.
   const ins = async (table: string, rows: Record<string, unknown>[]) => {
-    for (const row of rows) {
-      const cols = Object.keys(row);
-      const params = cols.map((_, i) => `$${i + 1}`).join(',');
-      await qr.query(
-        `INSERT INTO ${table} (${cols.join(',')}) VALUES (${params}) ON CONFLICT DO NOTHING`,
-        Object.values(row),
-      );
-    }
+    const meta = ds.getMetadata(table);
+    const prop = (col: string) =>
+      meta.columns.find((c) => c.databaseName === col)?.propertyName ?? col;
+    await qr.manager
+      .createQueryBuilder()
+      .insert()
+      .into(table)
+      .values(
+        rows.map((row) =>
+          Object.fromEntries(Object.entries(row).map(([k, v]) => [prop(k), v])),
+        ),
+      )
+      .orIgnore()
+      .updateEntity(false)
+      .execute();
   };
   await qr.connect();
   try {
