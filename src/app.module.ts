@@ -20,6 +20,7 @@ import { TechnicianRepository } from './repositories/technician.repository';
 import { TechnicianWorkingHoursRepository } from './repositories/technician-working-hours.repository';
 import { VehicleRepository } from './repositories/vehicle.repository';
 import type { LoggedRequest } from './types/logging.types';
+import { HEALTH_PATH, METRICS_PATH } from './constants/route.constants';
 import { AppointmentsService } from './services/appointments.service';
 import { ScheduleContextService } from './services/schedule-context.service';
 
@@ -55,7 +56,7 @@ export const REPOSITORIES = [
           }),
         },
         autoLogging: {
-          ignore: (req) => req.url === '/metrics' || req.url === '/health',
+          ignore: (req) => req.url === METRICS_PATH || req.url === HEALTH_PATH,
         },
       },
     }),

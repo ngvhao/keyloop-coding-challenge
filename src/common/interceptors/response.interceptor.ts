@@ -8,6 +8,7 @@ import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { config } from '../config';
+import { METRICS_PATH } from '../../constants/route.constants';
 import { formatLocal } from '../../services/time';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class ResponseInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const http = context.switchToHttp();
     // Prometheus needs the raw text body.
-    if (http.getRequest<Request>().path === '/metrics') return next.handle();
+    if (http.getRequest<Request>().path === METRICS_PATH) return next.handle();
     const response: Response = http.getResponse<Response>();
     return next.handle().pipe(
       map((data: unknown) => ({

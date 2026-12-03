@@ -4,6 +4,12 @@ import { CLOCK } from '../common/clock';
 import { config } from '../common/config';
 import { MetricsService } from '../common/metrics';
 import { AppException } from '../common/errors';
+import {
+  BOOKING_OUTCOME_BY_CODE,
+  MAX_BOOKING_ATTEMPTS,
+  SCHEDULE_FAILURE_STATUS,
+} from '../constants/booking.constants';
+import { DB_CONSTRAINT, PG_ERROR } from '../constants/database.constants';
 import { AppointmentRepository } from '../repositories/appointment.repository';
 import { AppointmentSegmentRepository } from '../repositories/appointment-segment.repository';
 import { CustomerRepository } from '../repositories/customer.repository';
@@ -18,30 +24,12 @@ import type {
   BookResult,
 } from '../types/appointment.types';
 import type { Clock } from '../types/clock.types';
-import type { ErrorCode, PgDriverError } from '../types/error.types';
+import type { PgDriverError } from '../types/error.types';
 import type { ScheduleFailure } from '../types/scheduler.types';
 import { toView } from './appointment.view';
 import { ScheduleContextService } from './schedule-context.service';
 import { schedule } from './scheduler';
 import { dayWindow, localDayOf, parseIsoWithOffset } from './time';
-
-const MAX_ATTEMPTS = 3;
-const VEHICLE_OVERLAP = 'appointments_vehicle_no_overlap';
-const IDEMPOTENCY_UNIQUE = 'appointments_idempotency_key_key';
-
-const FAILURE_STATUS: Record<ScheduleFailure, number> = {
-  DEALERSHIP_CLOSED: HttpStatus.UNPROCESSABLE_ENTITY,
-  SERVICE_NOT_OFFERED: HttpStatus.UNPROCESSABLE_ENTITY,
-  NO_CAPACITY: HttpStatus.CONFLICT,
-};
-
-const OUTCOME_BY_CODE: Partial<Record<ErrorCode, BookingOutcome>> = {
-  NO_CAPACITY: 'no_capacity',
-  DEALERSHIP_CLOSED: 'closed',
-  SERVICE_NOT_OFFERED: 'not_offered',
-  VEHICLE_ALREADY_BOOKED: 'vehicle_conflict',
-  CONCURRENT_CONFLICT: 'conflict',
-};
 
 const notFound = (what: string, id: string) =>
   new AppException(
@@ -87,7 +75,7 @@ export class AppointmentsService {
     } catch (e) {
       if (e instanceof AppException) {
         errorCode = e.code;
-        outcome = OUTCOME_BY_CODE[e.code] ?? 'rejected';
+        outcome = BOOKING_OUTCOME_BY_CODE[e.code] ?? 'rejected';
       } else {
         outcome = 'error';
       }
@@ -138,19 +126,22 @@ export class AppointmentsService {
         );
       } catch (e) {
         const pg = pgError(e);
-        if (pg?.code === '23505' && pg.constraint === IDEMPOTENCY_UNIQUE) {
+        if (
+          pg?.code === PG_ERROR.UNIQUE_VIOLATION &&
+          pg.constraint === DB_CONSTRAINT.IDEMPOTENCY_KEY_UNIQUE
+        ) {
           const hit = await this.existing(cmd.idempotencyKey);
           if (hit) return hit;
         }
-        if (pg?.code !== '23P01') throw e;
-        if (pg.constraint === VEHICLE_OVERLAP) {
+        if (pg?.code !== PG_ERROR.EXCLUSION_VIOLATION) throw e;
+        if (pg.constraint === DB_CONSTRAINT.VEHICLE_NO_OVERLAP) {
           throw new AppException(
             'VEHICLE_ALREADY_BOOKED',
             HttpStatus.CONFLICT,
             'Vehicle already has an overlapping appointment',
           );
         }
-        if (attempt >= MAX_ATTEMPTS) {
+        if (attempt >= MAX_BOOKING_ATTEMPTS) {
           throw new AppException(
             'CONCURRENT_CONFLICT',
             HttpStatus.CONFLICT,
@@ -261,7 +252,7 @@ export class AppointmentsService {
     if (!result.ok) {
       throw new AppException(
         result.reason,
-        FAILURE_STATUS[result.reason],
+        SCHEDULE_FAILURE_STATUS[result.reason],
         this.failureMessage(result.reason, day.date, result.serviceTypeId),
       );
     }

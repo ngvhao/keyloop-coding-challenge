@@ -6,8 +6,7 @@ import type {
   SchedulerTechnician,
 } from '../types/scheduler.types';
 import type { Window } from '../types/time.types';
-
-const MIN = 60_000;
+import { MS_PER_MINUTE } from '../constants/time.constants';
 
 const overlaps = (ws: Window[] | undefined, start: number, end: number) =>
   (ws ?? []).some((w) => w.start < end && w.end > start);
@@ -62,7 +61,7 @@ export function schedule(input: ScheduleInput): ScheduleResult {
   let prevTech: string | null = null;
 
   for (const { service, bays, techs } of candidates) {
-    const d = service.durationMinutes * MIN;
+    const d = service.durationMinutes * MS_PER_MINUTE;
     const times = new Set<number>([cursor]);
     for (const b of bays)
       for (const w of input.busy.bays[b.id] ?? [])

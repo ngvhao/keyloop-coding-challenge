@@ -139,6 +139,7 @@ src/
   repositories/   one repository per entity, all extending BaseRepository
   entities/       TypeORM entities, all extending AppBaseEntity (id, createdAt, updatedAt)
   types/          shared types and interfaces
+  constants/      shared constants (booking rules, PostgreSQL error codes and constraint names, routes, time)
   migrations/     hand-written SQL (btree_gist, EXCLUDE constraints)
   seed/           deterministic seed data with fixed UUIDs
   common/         config, envelope interceptor, exception filter, errors, metrics, clock
