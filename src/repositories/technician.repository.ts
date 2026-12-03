@@ -9,6 +9,12 @@ export class TechnicianRepository extends BaseRepository<Technician> {
     super(ds, Technician);
   }
 
+  /**
+   * Lists all technicians of a dealership (active and inactive) with their skills.
+   * @param dealershipId Dealership id (UUID).
+   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @returns Technicians with `skills` loaded.
+   */
   findByDealershipWithSkills(dealershipId: string, em?: EntityManager) {
     return this.repo(em).find({
       where: { dealershipId },

@@ -9,6 +9,12 @@ export class ServiceBayRepository extends BaseRepository<ServiceBay> {
     super(ds, ServiceBay);
   }
 
+  /**
+   * Lists all bays of a dealership (active and inactive) with the service types each bay can perform.
+   * @param dealershipId Dealership id (UUID).
+   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @returns Bays with `serviceTypes` loaded.
+   */
   findByDealershipWithServiceTypes(dealershipId: string, em?: EntityManager) {
     return this.repo(em).find({
       where: { dealershipId },

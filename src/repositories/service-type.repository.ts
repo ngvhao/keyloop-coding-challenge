@@ -9,7 +9,12 @@ export class ServiceTypeRepository extends BaseRepository<ServiceType> {
     super(ds, ServiceType);
   }
 
-  /** Rows in request order; ids that do not exist are dropped. */
+  /**
+   * Loads service types in the order of the given ids.
+   * @param ids Service type ids in the customer's order.
+   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @returns Service types in the same order; ids that do not exist are dropped.
+   */
   async findByIdsInOrder(
     ids: string[],
     em?: EntityManager,

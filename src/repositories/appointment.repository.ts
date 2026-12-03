@@ -11,6 +11,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     super(ds, Appointment);
   }
 
+  /**
+   * Finds one appointment with its segments.
+   * @param id Appointment id (UUID).
+   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @returns The appointment with `segments` loaded, or `null` when not found.
+   */
   findById(id: string, em?: EntityManager) {
     return this.repo(em).findOne({
       where: { id },
@@ -18,6 +24,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     });
   }
 
+  /**
+   * Finds the appointment created with an idempotency key.
+   * @param key Idempotency key sent by the client.
+   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @returns The appointment with `segments` loaded, or `null` when the key was never used.
+   */
   findByIdempotencyKey(key: string, em?: EntityManager) {
     return this.repo(em).findOne({
       where: { idempotencyKey: key },
@@ -25,6 +37,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     });
   }
 
+  /**
+   * Lists a dealership's appointments (any status) whose arrival is inside a time window.
+   * @param dealershipId Dealership id (UUID).
+   * @param window Half-open window `[start, end)` in epoch milliseconds, usually one local day.
+   * @returns Appointments with `segments` loaded, ordered by arrival time then id.
+   */
   listForDay(dealershipId: string, window: Window) {
     return this.repo()
       .createQueryBuilder('a')
@@ -39,13 +57,25 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       .getMany();
   }
 
-  /** Inserts the header only; segments go through AppointmentSegmentRepository. */
+  /**
+   * Inserts the appointment header only; segments are inserted by `AppointmentSegmentRepository.insertMany`.
+   * @param header Header columns (dealership, customer, vehicle, status, arrival, estimated completion, idempotency key, notes).
+   * @param em Transaction entity manager (required: this write must be part of the booking/cancel transaction).
+   * @returns The saved appointment with its generated id and timestamps.
+   * @throws QueryFailedError 23P01 when the vehicle already has an overlapping confirmed appointment; 23505 when the idempotency key is already used.
+   */
   insert(header: AppointmentHeader, em: EntityManager): Promise<Appointment> {
     const repo = this.repo(em);
     return repo.save(repo.create(header));
   }
 
-  /** Cancels the header only; segments go through AppointmentSegmentRepository. */
+  /**
+   * Marks the appointment header as `CANCELLED`; segments are cancelled by `AppointmentSegmentRepository.cancelByAppointment`.
+   * @param id Appointment id (UUID).
+   * @param at Cancellation time stored in `cancelled_at`.
+   * @param em Transaction entity manager (required: this write must be part of the booking/cancel transaction).
+   * @returns Nothing.
+   */
   async cancel(id: string, at: Date, em: EntityManager): Promise<void> {
     await this.repo(em).update(
       { id },
