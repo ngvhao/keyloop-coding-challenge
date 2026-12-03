@@ -238,13 +238,11 @@ Greedy is enough because services keep their order and every segment has a fixed
 
 ## 11. How GenAI was used in design
 
-<!-- author: review and rewrite in your own words -->
+I used Claude Code as a design partner before any code was written. For each open question it laid out two or three options with trade-offs and a recommendation, and I made the call. The decisions are recorded in `docs/ai-collaboration-log.md`; the approved spec and plan are in `docs/superpowers/`.
 
-The author used Claude Code (Claude) as the AI agent. It proposed options and the author decided; the full record is in `docs/ai-collaboration-log.md`. Main points:
-
-- **Double-booking.** The AI proposed a Redis lock. The author rejected it and chose PostgreSQL `EXCLUDE` constraints, because the database enforces the rule atomically with no extra infrastructure.
-- **Time.** The AI assumed `timestamptz` keeps the original offset. The author questioned it and the AI corrected itself against the PostgreSQL docs: it stores an instant only. The AI also hand-rolled `+7` arithmetic. The author chose Luxon with an explicit `APP_TIMEZONE`.
-- **Domain model.** The author chose multi-site rather than multi-tenant, a direct mapping from bays to service types, one appointment split into segments for several services, scheduler-assigned technicians, and weekly hours templates.
-- **Code structure.** The author chose plain layers over DDD folder names, reused their own response interceptor and exception filter with four changes, and chose `nestjs-pino` over the old logging interceptor.
-- **Implementation and review.** After the author approved the spec and plan, AI subagents implemented each task and a separate AI reviewer checked each task's diff before the next started. Reviews caught a technician-without-shift case returning the wrong error, an impossible date returning `500`, and untested retry, metrics and health paths. Each was fixed with a test.
-- **Verification.** A concurrency e2e test fires 20 parallel bookings for one bay and technician. It asserts exactly 9 succeed, 11 get `NO_CAPACITY`, and a SQL self-join finds no overlapping confirmed segments.
+- **Requirements before schema.** I asked for a business analysis of every entity first, so the table design would not need rework.
+- **Double-booking.** I raised the database-vs-application (Redis) question. We compared both; I chose PostgreSQL `EXCLUDE` constraints as the guarantee, with a per-dealership advisory lock only to reduce contention.
+- **Domain model.** I chose multi-site over multi-tenant, defined a bay as a work area offering specific services (direct bay-to-service mapping instead of the AI's capability layer), rejected the AI's one-service-per-appointment proposal for UX reasons in favour of per-service segments, and decided the customer picks only arrival time and services while the system assigns technicians and times.
+- **Time.** I limited the system to one time zone. When the AI planned hand-rolled `+7` arithmetic I pushed for a library because servers often run in UTC, so all local-time logic uses Luxon with an explicit zone. The AI showed me the PostgreSQL docs on `timestamptz` (the instant is stored, not the offset), which is why output formatting is explicit.
+- **Conventions.** Plain layers instead of DDD-style folders, reuse of my own response interceptor and exception filter (with four changes), `nestjs-pino` instead of my older logging interceptor, `created_at`/`updated_at` on every table, Mermaid diagrams in this document.
+- **Verification of the design.** An independent AI reviewer read the written spec as a builder would and listed the questions it could not answer; each was resolved before planning. During implementation every task was reviewed against this design, and later I asked for one repository per entity, shared types and a shared base entity after reading the code.
