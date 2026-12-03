@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { CLOCK } from '../../common/clock';
 import { config } from '../../common/config';
 import { MetricsService } from '../metrics/metrics.service';
@@ -27,7 +27,6 @@ import type {
   BookResult,
 } from '../../shared/types/appointment.types';
 import type { Clock } from '../../shared/types/clock.types';
-import type { PgDriverError } from '../../shared/types/error.types';
 import type { ScheduleFailure } from '../../shared/types/scheduler.types';
 import { toView } from './appointment.view';
 import { ScheduleContextService } from './schedule-context.service';
@@ -37,32 +36,9 @@ import {
   localDayOf,
   parseIsoWithOffset,
 } from '../../shared/utils/time';
+import { notFound, pgError } from '../../shared/utils/error.utils';
 
-/**
- * Builds the standard 404 error for a missing record.
- * @param what Human-readable record type, e.g. `'Vehicle'`.
- * @param id Id that was looked up.
- * @returns `AppException` with code `NOT_FOUND` and HTTP 404.
- */
-const notFound = (what: string, id: string) =>
-  new AppException(
-    'NOT_FOUND',
-    HttpStatus.NOT_FOUND,
-    `${what} ${id} not found`,
-  );
-
-/**
- * Extracts the PostgreSQL driver error (SQLSTATE `code`, `constraint`) from a TypeORM error.
- * @param e Any thrown value.
- * @returns The driver error when `e` is a `QueryFailedError`, otherwise `null`.
- */
-function pgError(e: unknown): PgDriverError | null {
-  return e instanceof QueryFailedError
-    ? (e.driverError as PgDriverError)
-    : null;
-}
-
-/** Books, reads and cancels appointments. Owns the booking transaction, retry and idempotency rules. */
+/** Books, reads and cancels appointments. */
 @Injectable()
 export class AppointmentsService {
   private readonly zone = config.appTimezone;
@@ -82,16 +58,10 @@ export class AppointmentsService {
   ) {}
 
   /**
-   * Books an appointment: validates the request, assigns a bay and a qualified technician to every
-   * service and stores the confirmed appointment. Records the `booking_requests_total{outcome}` and
-   * `booking_duration_seconds` metrics and logs one outcome line (ids and counts only, never the body).
-   * @param cmd Dealership, customer, vehicle, ordered service type ids, arrival time (ISO 8601 with
-   *   offset), optional notes and optional idempotency key.
-   * @returns The appointment view and `created: true` for a new booking, or the existing appointment
-   *   and `created: false` when the idempotency key was already used.
-   * @throws AppException `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `ARRIVAL_IN_PAST`,
-   *   `VEHICLE_NOT_OWNED`, `DEALERSHIP_CLOSED`, `SERVICE_NOT_OFFERED` (422), `NO_CAPACITY`,
-   *   `VEHICLE_ALREADY_BOOKED`, `CONCURRENT_CONFLICT` (409).
+   * Books an appointment, assigning a bay and a qualified technician to each service.
+   * @param cmd Booking request (dealership, customer, vehicle, service type ids, arrival, optional idempotency key).
+   * @returns The appointment and `created` (`false` on idempotent replay).
+   * @throws AppException 400 / 404 / 409 / 422 (see the error table in the README).
    */
   async book(cmd: BookAppointmentCommand): Promise<BookResult> {
     const stop = this.metrics.bookingDuration.startTimer();
@@ -128,13 +98,11 @@ export class AppointmentsService {
   }
 
   /**
-   * Runs the checks that need no lock, then the booking transaction. A bay/technician `EXCLUDE`
-   * violation (another request took the slot) re-runs the whole transaction, up to
-   * `MAX_BOOKING_ATTEMPTS` in total; a vehicle overlap is not retried.
+   * Runs the checks that need no lock, then the booking transaction.
    * @param cmd The booking command.
    * @param stats Mutable counters; `retries` is incremented on every retry.
    * @returns Same as {@link AppointmentsService.book}.
-   * @throws AppException as listed on {@link AppointmentsService.book}; unexpected database errors are rethrown.
+   * @throws AppException as in {@link AppointmentsService.book}.
    */
   private async bookWithRetry(
     cmd: BookAppointmentCommand,
@@ -207,7 +175,7 @@ export class AppointmentsService {
   }
 
   /**
-   * Lists a dealership's appointments (confirmed and cancelled) whose arrival falls on one local day.
+   * Lists a dealership's appointments arriving on one local day.
    * @param dealershipId Dealership id (UUID).
    * @param date Local date `YYYY-MM-DD` in `APP_TIMEZONE`.
    * @returns Appointment views ordered by arrival time; empty when there are none.
@@ -224,8 +192,7 @@ export class AppointmentsService {
   }
 
   /**
-   * Cancels an appointment and all its segments in one transaction, which frees the bays and
-   * technicians. Cancelling an already cancelled appointment changes nothing.
+   * Cancels an appointment and its segments, freeing the bays and technicians.
    * @param id Appointment id (UUID).
    * @returns The appointment view with status `CANCELLED`.
    * @throws AppException `NOT_FOUND` (404); `APPOINTMENT_STARTED` (422) when the arrival time has passed.
@@ -264,9 +231,7 @@ export class AppointmentsService {
    * Validates the records a booking refers to, before any lock is taken.
    * @param cmd The booking command.
    * @returns Nothing when every reference is valid.
-   * @throws AppException `NOT_FOUND` (404) for a missing dealership, customer, vehicle or service type;
-   *   `SERVICE_NOT_OFFERED` (422) for an inactive service type; `VEHICLE_NOT_OWNED` (422) when the
-   *   vehicle belongs to another customer.
+   * @throws AppException `NOT_FOUND`, `SERVICE_NOT_OFFERED` or `VEHICLE_NOT_OWNED`.
    */
   private async checkRefs(cmd: BookAppointmentCommand): Promise<void> {
     const [dealership, customer, vehicle, serviceTypes] = await Promise.all([
@@ -300,16 +265,12 @@ export class AppointmentsService {
   }
 
   /**
-   * One booking attempt inside a transaction: takes the dealership advisory lock, re-checks the
-   * idempotency key, loads the day's resources and busy times, runs the scheduler and inserts the
-   * appointment with its segments.
+   * Runs one booking attempt inside a transaction under the dealership lock.
    * @param em Transaction entity manager; every read and write uses it.
    * @param cmd The booking command.
    * @param arrivalAt Arrival time in epoch milliseconds.
-   * @returns The new appointment (`created: true`), or the one already stored under the same
-   *   idempotency key (`created: false`).
-   * @throws AppException `DEALERSHIP_CLOSED`, `SERVICE_NOT_OFFERED` (422) or `NO_CAPACITY` (409) from
-   *   the scheduler; a `QueryFailedError` (23P01) when an `EXCLUDE` constraint rejects the insert.
+   * @returns The appointment and `created` (`false` if the key was already used).
+   * @throws AppException on a scheduler failure; `QueryFailedError` 23P01 on a constraint conflict.
    */
   private async bookOnce(
     em: EntityManager,

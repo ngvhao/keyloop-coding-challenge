@@ -19,7 +19,7 @@ const overlaps = (ws: Window[] | undefined, start: number, end: number) =>
   (ws ?? []).some((w) => w.start < end && w.end > start);
 
 /**
- * Compares two strings by code unit. `localeCompare` is avoided because it depends on the host ICU locale.
+ * Compares two strings by code unit.
  * @returns Negative, zero or positive, like a sort comparator.
  */
 const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
@@ -36,8 +36,7 @@ const byName =
     cmp(name(a), name(b)) || cmp(id(a), id(b));
 
 /**
- * Chooses one free resource. Keeps the previous segment's bay or technician when it is still free
- * (the car does not move, no handover); otherwise takes the lowest name, then the lowest id.
+ * Chooses one free resource.
  * @param free Free resources; must not be empty.
  * @param prevId Id used by the previous segment, or `null` for the first segment.
  * @param name Reads the name used for ordering.
@@ -56,15 +55,8 @@ function pick<T extends { id: string }>(
 
 /**
  * Plans every requested service, in customer order, as a segment with one bay and one technician.
- * Each segment starts at the earliest time after the previous one ends when an active bay that offers
- * the service and an active, on-shift technician with the required skill are both free for the whole
- * duration, and it must end before closing. Greedy placement gives the earliest completion for the
- * given order. Pure function, no I/O.
- * @param input Arrival time, the day's opening window, services, bays, technicians with their shift
- *   and the busy windows per bay and per technician (all times in epoch milliseconds).
- * @returns `{ ok: true, segments }`, or `{ ok: false, reason }` with `DEALERSHIP_CLOSED` (closed day or
- *   arrival outside opening hours), `SERVICE_NOT_OFFERED` (no active bay or skilled active technician
- *   at all) or `NO_CAPACITY` (cannot fit before closing); the last two include `serviceTypeId`.
+ * @param input Arrival, opening window, services, bays, technicians and busy windows (epoch ms).
+ * @returns `{ ok: true, segments }` or `{ ok: false, reason }` (`DEALERSHIP_CLOSED`, `SERVICE_NOT_OFFERED`, `NO_CAPACITY`).
  */
 export function schedule(input: ScheduleInput): ScheduleResult {
   const open = input.openingWindow;

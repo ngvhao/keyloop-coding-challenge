@@ -12,7 +12,7 @@ export class DealershipRepository extends BaseRepository<Dealership> {
   /**
    * Finds one dealership.
    * @param id Dealership id (UUID).
-   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @param em Optional transaction entity manager.
    * @returns The dealership, or `null` when not found.
    */
   findById(id: string, em?: EntityManager) {
@@ -20,9 +20,9 @@ export class DealershipRepository extends BaseRepository<Dealership> {
   }
 
   /**
-   * Takes a PostgreSQL transaction-level advisory lock for a dealership, so bookings for the same dealership run one at a time. Released automatically at commit or rollback.
+   * Takes a transaction-level advisory lock so bookings per dealership run one at a time.
    * @param id Dealership id (UUID).
-   * @param em Transaction entity manager (required: the lock is held until this transaction ends).
+   * @param em Transaction entity manager; the lock lasts until it ends.
    * @returns Nothing; resolves once the lock is held.
    */
   async lockForBooking(id: string, em: EntityManager): Promise<void> {

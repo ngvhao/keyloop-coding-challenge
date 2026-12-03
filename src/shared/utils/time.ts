@@ -24,7 +24,7 @@ export function localDayOf(instant: number, zone: string): LocalDay {
 }
 
 /**
- * Turns local wall-clock times on a date (e.g. opening hours, a shift) into an absolute window.
+ * Converts local times on a date (opening hours, a shift) to an absolute window.
  * @param date Local date `YYYY-MM-DD`.
  * @param startTime Local start time `HH:mm` or `HH:mm:ss`.
  * @param endTime Local end time `HH:mm` or `HH:mm:ss`.

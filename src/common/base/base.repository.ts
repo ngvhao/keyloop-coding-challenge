@@ -6,9 +6,7 @@ import {
   Repository,
 } from 'typeorm';
 
-/**
- * Base class for per-entity repositories. Every method can run inside or outside a transaction.
- */
+/** Base class for per-entity repositories. */
 export abstract class BaseRepository<T extends ObjectLiteral> {
   constructor(
     protected readonly ds: DataSource,

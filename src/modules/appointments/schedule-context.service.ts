@@ -27,8 +27,7 @@ export class ScheduleContextService {
   ) {}
 
   /**
-   * Loads everything the scheduler needs for one dealership and one local day, on the caller's
-   * transaction connection.
+   * Loads the scheduler input for one dealership and one local day.
    * @param em Transaction entity manager (reads run after the dealership lock is held).
    * @param dealershipId Dealership id.
    * @param day Local date and ISO weekday of the arrival.

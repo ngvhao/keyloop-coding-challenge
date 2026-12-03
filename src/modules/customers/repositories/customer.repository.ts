@@ -12,7 +12,7 @@ export class CustomerRepository extends BaseRepository<Customer> {
   /**
    * Finds one customer.
    * @param id Customer id (UUID).
-   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @param em Optional transaction entity manager.
    * @returns The customer, or `null` when not found.
    */
   findById(id: string, em?: EntityManager) {

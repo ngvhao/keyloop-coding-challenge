@@ -6,12 +6,9 @@ import type { BusyWindows } from '../../shared/types/scheduler.types';
 import { windowOn } from '../../shared/utils/time';
 
 /**
- * Maps the rows loaded for one booking day to scheduler input. Pure function, no I/O.
- * @param source The local day, the dealership's opening hours (or `null` when closed), the requested
- *   service types in order, the dealership's bays and technicians, the technicians' shifts for that
- *   weekday, the confirmed segments that overlap the day, and the time zone.
- * @returns Opening window (`null` when closed), services, bays, technicians (with `shift: null` when
- *   they do not work that day) and busy windows grouped per bay and per technician.
+ * Maps the rows loaded for one booking day to scheduler input.
+ * @param source Rows loaded for the day (opening hours, service types, bays, technicians, shifts, busy segments) and the time zone.
+ * @returns Scheduler input without `arrivalAt`.
  */
 export function buildScheduleContext({
   day,

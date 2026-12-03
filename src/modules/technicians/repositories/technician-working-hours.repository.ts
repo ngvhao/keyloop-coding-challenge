@@ -13,8 +13,8 @@ export class TechnicianWorkingHoursRepository extends BaseRepository<TechnicianW
    * Loads the working hours of several technicians for one weekday.
    * @param technicianIds Technician ids; may be empty.
    * @param isoWeekday ISO weekday, 1 = Monday … 7 = Sunday.
-   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
-   * @returns One row per technician who works that day (local `start_time` / `end_time`); empty when no id is given.
+   * @param em Optional transaction entity manager.
+   * @returns Shifts of technicians who work that day.
    */
   async findForDay(
     technicianIds: string[],

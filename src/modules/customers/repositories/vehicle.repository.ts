@@ -12,7 +12,7 @@ export class VehicleRepository extends BaseRepository<Vehicle> {
   /**
    * Finds one vehicle.
    * @param id Vehicle id (UUID).
-   * @param em Optional entity manager; pass the transaction manager to run inside a transaction.
+   * @param em Optional transaction entity manager.
    * @returns The vehicle (with `customerId`), or `null` when not found.
    */
   findById(id: string, em?: EntityManager) {

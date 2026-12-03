@@ -12,11 +12,11 @@ export class AppointmentSegmentRepository extends BaseRepository<AppointmentSegm
   }
 
   /**
-   * Finds confirmed segments that overlap a time window and use any of the given bays or technicians (the busy times the scheduler must avoid).
+   * Finds confirmed segments of the given bays or technicians that overlap a window.
    * @param bayIds Bay ids to check; may be empty.
    * @param technicianIds Technician ids to check; may be empty.
    * @param window Half-open window `[start, end)` in epoch milliseconds.
-   * @param em Transaction entity manager (required: the read must run after the dealership lock, in the same transaction).
+   * @param em Transaction entity manager.
    * @returns Matching segments; empty when both id lists are empty.
    */
   async findConfirmedOverlapping(
@@ -50,7 +50,7 @@ export class AppointmentSegmentRepository extends BaseRepository<AppointmentSegm
    * Inserts the segments of one appointment.
    * @param appointmentId Id of the appointment header the segments belong to.
    * @param segments Segment columns (sequence, service type, bay, technician, start, end, duration, status).
-   * @param em Transaction entity manager (required: this write must be part of the booking/cancel transaction).
+   * @param em Transaction entity manager.
    * @returns The saved segments with their generated ids.
    * @throws QueryFailedError 23P01 when a bay or technician is already booked for an overlapping time.
    */
@@ -66,7 +66,7 @@ export class AppointmentSegmentRepository extends BaseRepository<AppointmentSegm
   /**
    * Marks every segment of an appointment as `CANCELLED`, which frees its bays and technicians.
    * @param appointmentId Appointment id (UUID).
-   * @param em Transaction entity manager (required: this write must be part of the booking/cancel transaction).
+   * @param em Transaction entity manager.
    * @returns Nothing.
    */
   async cancelByAppointment(
