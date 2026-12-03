@@ -36,6 +36,8 @@ import { HEALTH_PATH, METRICS_PATH } from './shared/constants/route.constants';
             id: req.id,
             method: req.method,
             url: req.url,
+            // Body may hold customer data: dev logs only, never production.
+            ...(config.logPretty && { body: req.raw?.body }),
           }),
         },
         autoLogging: {
