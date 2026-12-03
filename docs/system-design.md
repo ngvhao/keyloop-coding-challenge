@@ -45,25 +45,44 @@ Cross-cutting behaviour:
 
 ## 3. Data model
 
+**Resources** — what a dealership can offer (many-to-many links are stored in `bay_service_types` and `technician_skills`):
+
 ```mermaid
 erDiagram
-    DEALERSHIP ||--o{ DEALERSHIP_OPENING_HOURS : "opens"
+    DEALERSHIP ||--o{ OPENING_HOURS : "open on"
     DEALERSHIP ||--o{ SERVICE_BAY : "owns"
     DEALERSHIP ||--o{ TECHNICIAN : "employs"
-    SERVICE_BAY ||--o{ BAY_SERVICE_TYPE : "can perform"
-    SERVICE_TYPE ||--o{ BAY_SERVICE_TYPE : "performed in"
-    SKILL ||--o{ SERVICE_TYPE : "required by"
-    TECHNICIAN ||--o{ TECHNICIAN_SKILL : "has"
-    SKILL ||--o{ TECHNICIAN_SKILL : "held by"
-    TECHNICIAN ||--o{ TECHNICIAN_WORKING_HOURS : "works"
+    TECHNICIAN ||--o{ WORKING_HOURS : "works"
+    SERVICE_BAY }o--o{ SERVICE_TYPE : "can perform"
+    TECHNICIAN }o--o{ SKILL : "has"
+    SERVICE_TYPE }o--|| SKILL : "requires"
+```
+
+**Booking** — one appointment, one segment per service, each segment holding one bay and one technician:
+
+```mermaid
+erDiagram
     CUSTOMER ||--o{ VEHICLE : "owns"
     CUSTOMER ||--o{ APPOINTMENT : "books"
-    VEHICLE ||--o{ APPOINTMENT : "for"
+    VEHICLE ||--o{ APPOINTMENT : "brought in"
     DEALERSHIP ||--o{ APPOINTMENT : "at"
-    APPOINTMENT ||--|{ APPOINTMENT_SERVICE : "segments"
-    SERVICE_TYPE ||--o{ APPOINTMENT_SERVICE : "of"
-    SERVICE_BAY ||--o{ APPOINTMENT_SERVICE : "in"
-    TECHNICIAN ||--o{ APPOINTMENT_SERVICE : "by"
+    APPOINTMENT ||--|{ APPOINTMENT_SERVICE : "split into"
+    APPOINTMENT_SERVICE }o--|| SERVICE_TYPE : "does"
+    APPOINTMENT_SERVICE }o--|| SERVICE_BAY : "uses"
+    APPOINTMENT_SERVICE }o--|| TECHNICIAN : "assigned to"
+
+    APPOINTMENT {
+        timestamptz arrival_at
+        timestamptz estimated_completion_at
+        varchar status
+        varchar idempotency_key
+    }
+    APPOINTMENT_SERVICE {
+        smallint sequence
+        timestamptz start_at
+        timestamptz end_at
+        varchar status
+    }
 ```
 
 - A service type needs exactly one skill. A bay declares directly which service types it can do. Bay and technician are independent resources, paired per segment.
