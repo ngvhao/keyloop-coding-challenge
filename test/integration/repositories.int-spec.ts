@@ -32,7 +32,7 @@ describe('repositories', () => {
     ds = db.dataSource;
     await runSeed(ds);
   });
-  afterAll(() => db.stop());
+  afterAll(async () => db?.stop());
 
   describe('DealershipRepository', () => {
     it('findById returns the row or null', async () => {

@@ -53,8 +53,8 @@ describe('AppointmentsService', () => {
     close = () => mod.close();
   });
   afterAll(async () => {
-    await close();
-    await db.stop();
+    await close?.();
+    await db?.stop();
   });
 
   beforeEach(async () => {

@@ -16,7 +16,7 @@ describe('seed', () => {
     ds = db.dataSource;
     await truncateAll(ds);
   });
-  afterAll(() => db.stop());
+  afterAll(async () => db?.stop());
 
   it('maps seed columns to entity properties and rejects unknown columns', () => {
     const customers = ds.getMetadata('customers');

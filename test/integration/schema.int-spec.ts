@@ -18,7 +18,7 @@ describe('schema', () => {
     db = await startDb();
     ds = db.dataSource;
   });
-  afterAll(() => db.stop());
+  afterAll(async () => db?.stop());
 
   beforeEach(async () => {
     await truncateAll(ds);
