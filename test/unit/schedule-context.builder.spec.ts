@@ -6,7 +6,7 @@ import { Technician } from '../../src/entities/technician.entity';
 import { TechnicianWorkingHours } from '../../src/entities/technician-working-hours.entity';
 import { buildScheduleContext } from '../../src/services/schedule-context.builder';
 import { windowOn } from '../../src/services/time';
-import type { ScheduleContextSource } from '../../src/types/appointment.types';
+import type { ScheduleContextSource } from '../../src/shared/types/appointment.types';
 
 const ZONE = 'Asia/Ho_Chi_Minh';
 const DAY = { date: '2027-03-01', isoWeekday: 1 };

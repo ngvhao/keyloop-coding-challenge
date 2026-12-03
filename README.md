@@ -138,8 +138,9 @@ src/
                   scheduler.ts (pure), time.ts (Luxon helpers)
   repositories/   one repository per entity, all extending BaseRepository
   entities/       TypeORM entities, all extending AppBaseEntity (id, createdAt, updatedAt)
-  types/          shared types and interfaces
-  constants/      shared constants (booking rules, PostgreSQL error codes and constraint names, routes, time)
+  shared/
+    types/        shared types and interfaces
+    constants/    shared constants (booking rules, PostgreSQL error codes and constraint names, routes, time)
   migrations/     hand-written SQL (btree_gist, EXCLUDE constraints)
   seed/           deterministic seed data with fixed UUIDs
   common/         config, envelope interceptor, exception filter, errors, metrics, clock
@@ -171,7 +172,7 @@ I did not let the AI write code until the design was settled and written down.
 - **User flow.** I decided the customer only picks the arrival time and the services; the system assigns technicians and times. This changed the scheduler from "start exactly at the requested time" to "earliest feasible start after arrival, with waiting".
 - **Time handling.** I limited the system to one time zone (Vietnam). When the AI planned hand-rolled `+7` arithmetic, I pushed back because a deployed server may run in UTC; we switched to Luxon with an explicit zone and added a test that runs the helpers under three host time zones. I also challenged the AI on how PostgreSQL `timestamptz` stores time zones; it showed me the official docs (the instant is stored, the offset is not), which is why output formatting is explicit.
 - **Code conventions.** I rejected DDD-style folder names for plain layers, required my own `ResponseInterceptor` and global exception filter to be reused, and asked for `created_at`/`updated_at` on every table.
-- **Post-implementation review.** Reading the finished code, I asked for one repository per entity (the AI had grouped queries into two use-case repositories), shared types in `src/types/`, TypeORM QueryBuilder instead of raw SQL where possible, one column per line in entities, and a shared `AppBaseEntity`.
+- **Post-implementation review.** Reading the finished code, I asked for one repository per entity (the AI had grouped queries into two use-case repositories), shared types and constants in `src/shared/`, TypeORM QueryBuilder instead of raw SQL where possible, one column per line in entities, and a shared `AppBaseEntity`.
 
 ### How I verified the AI's output
 

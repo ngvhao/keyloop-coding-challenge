@@ -1,7 +1,13 @@
 import { Appointment } from '../entities/appointment.entity';
-import type { AppointmentView } from '../types/appointment.types';
+import type { AppointmentView } from '../shared/types/appointment.types';
 import { formatLocal } from './time';
 
+/**
+ * Maps an appointment entity (with its segments loaded) to the API response shape.
+ * @param a Appointment entity; `segments` must be loaded.
+ * @param zone IANA time zone used to format every timestamp.
+ * @returns The appointment view with segments sorted by `sequence`.
+ */
 export function toView(a: Appointment, zone: string): AppointmentView {
   return {
     id: a.id,

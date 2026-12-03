@@ -1,5 +1,5 @@
 import { HttpException } from '@nestjs/common';
-import type { ErrorCode } from '../types/error.types';
+import type { ErrorCode } from '../shared/types/error.types';
 
 export class AppException extends HttpException {
   constructor(

@@ -4,21 +4,45 @@ import type {
   ScheduleResult,
   SchedulerBay,
   SchedulerTechnician,
-} from '../types/scheduler.types';
-import type { Window } from '../types/time.types';
-import { MS_PER_MINUTE } from '../constants/time.constants';
+} from '../shared/types/scheduler.types';
+import type { Window } from '../shared/types/time.types';
+import { MS_PER_MINUTE } from '../shared/constants/time.constants';
 
+/**
+ * Checks whether `[start, end)` overlaps any busy window (half-open, so back-to-back is allowed).
+ * @param ws Busy windows of one resource, or `undefined` when it has none.
+ * @param start Candidate start, epoch milliseconds.
+ * @param end Candidate end, epoch milliseconds.
+ * @returns `true` when at least one window overlaps.
+ */
 const overlaps = (ws: Window[] | undefined, start: number, end: number) =>
   (ws ?? []).some((w) => w.start < end && w.end > start);
 
-// Code-unit compare: localeCompare depends on the host ICU locale.
+/**
+ * Compares two strings by code unit. `localeCompare` is avoided because it depends on the host ICU locale.
+ * @returns Negative, zero or positive, like a sort comparator.
+ */
 const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+
+/**
+ * Builds a deterministic comparator: by name, then by id when names are equal.
+ * @param name Reads the name of an item.
+ * @param id Reads the id of an item.
+ * @returns A sort comparator.
+ */
 const byName =
   <T>(name: (x: T) => string, id: (x: T) => string) =>
   (a: T, b: T) =>
     cmp(name(a), name(b)) || cmp(id(a), id(b));
 
-/** Prefer the previous resource if still free; otherwise lowest name, then id. */
+/**
+ * Chooses one free resource. Keeps the previous segment's bay or technician when it is still free
+ * (the car does not move, no handover); otherwise takes the lowest name, then the lowest id.
+ * @param free Free resources; must not be empty.
+ * @param prevId Id used by the previous segment, or `null` for the first segment.
+ * @param name Reads the name used for ordering.
+ * @returns The chosen resource.
+ */
 function pick<T extends { id: string }>(
   free: T[],
   prevId: string | null,
@@ -30,6 +54,18 @@ function pick<T extends { id: string }>(
   );
 }
 
+/**
+ * Plans every requested service, in customer order, as a segment with one bay and one technician.
+ * Each segment starts at the earliest time after the previous one ends when an active bay that offers
+ * the service and an active, on-shift technician with the required skill are both free for the whole
+ * duration, and it must end before closing. Greedy placement gives the earliest completion for the
+ * given order. Pure function, no I/O.
+ * @param input Arrival time, the day's opening window, services, bays, technicians with their shift
+ *   and the busy windows per bay and per technician (all times in epoch milliseconds).
+ * @returns `{ ok: true, segments }`, or `{ ok: false, reason }` with `DEALERSHIP_CLOSED` (closed day or
+ *   arrival outside opening hours), `SERVICE_NOT_OFFERED` (no active bay or skilled active technician
+ *   at all) or `NO_CAPACITY` (cannot fit before closing); the last two include `serviceTypeId`.
+ */
 export function schedule(input: ScheduleInput): ScheduleResult {
   const open = input.openingWindow;
   if (!open || input.arrivalAt < open.start || input.arrivalAt >= open.end) {

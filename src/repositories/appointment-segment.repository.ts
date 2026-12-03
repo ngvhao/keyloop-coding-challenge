@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Brackets, DataSource, EntityManager } from 'typeorm';
 import { AppointmentSegment } from '../entities/appointment-segment.entity';
-import type { SegmentRow } from '../types/appointment.types';
-import type { Window } from '../types/time.types';
+import type { SegmentRow } from '../shared/types/appointment.types';
+import type { Window } from '../shared/types/time.types';
 import { BaseRepository } from './base.repository';
 
 @Injectable()

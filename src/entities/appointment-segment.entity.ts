@@ -1,7 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { AppBaseEntity } from './base.entity';
 import type { Relation } from 'typeorm';
-import type { AppointmentStatus } from '../types/appointment.types';
+import type { AppointmentStatus } from '../shared/types/appointment.types';
 import { Appointment } from './appointment.entity';
 import { ServiceBay } from './service-bay.entity';
 import { ServiceType } from './service-type.entity';

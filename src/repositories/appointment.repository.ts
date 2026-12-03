@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Appointment } from '../entities/appointment.entity';
-import type { AppointmentHeader } from '../types/appointment.types';
-import type { Window } from '../types/time.types';
+import type { AppointmentHeader } from '../shared/types/appointment.types';
+import type { Window } from '../shared/types/time.types';
 import { BaseRepository } from './base.repository';
 
 @Injectable()

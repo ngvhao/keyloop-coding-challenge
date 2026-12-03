@@ -3,7 +3,7 @@ import type {
   AppointmentSegmentView,
   AppointmentStatus,
   AppointmentView,
-} from '../types/appointment.types';
+} from '../shared/types/appointment.types';
 
 export class AppointmentSegmentResponse implements AppointmentSegmentView {
   @ApiProperty() sequence: number;

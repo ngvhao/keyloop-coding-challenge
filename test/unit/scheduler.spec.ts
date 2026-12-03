@@ -4,7 +4,7 @@ import type {
   ScheduleInput,
   SchedulerBay,
   SchedulerTechnician,
-} from '../../src/types/scheduler.types';
+} from '../../src/shared/types/scheduler.types';
 
 const ZONE = 'Asia/Ho_Chi_Minh';
 const at = (t: string) => windowOn('2027-03-01', t, t, ZONE).start;

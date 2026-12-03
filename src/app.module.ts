@@ -19,8 +19,8 @@ import { ServiceTypeRepository } from './repositories/service-type.repository';
 import { TechnicianRepository } from './repositories/technician.repository';
 import { TechnicianWorkingHoursRepository } from './repositories/technician-working-hours.repository';
 import { VehicleRepository } from './repositories/vehicle.repository';
-import type { LoggedRequest } from './types/logging.types';
-import { HEALTH_PATH, METRICS_PATH } from './constants/route.constants';
+import type { LoggedRequest } from './shared/types/logging.types';
+import { HEALTH_PATH, METRICS_PATH } from './shared/constants/route.constants';
 import { AppointmentsService } from './services/appointments.service';
 import { ScheduleContextService } from './services/schedule-context.service';
 

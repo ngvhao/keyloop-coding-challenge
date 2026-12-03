@@ -7,11 +7,12 @@ import { ServiceBayRepository } from '../repositories/service-bay.repository';
 import { ServiceTypeRepository } from '../repositories/service-type.repository';
 import { TechnicianRepository } from '../repositories/technician.repository';
 import { TechnicianWorkingHoursRepository } from '../repositories/technician-working-hours.repository';
-import type { ScheduleContext } from '../types/appointment.types';
-import type { LocalDay } from '../types/time.types';
+import type { ScheduleContext } from '../shared/types/appointment.types';
+import type { LocalDay } from '../shared/types/time.types';
 import { buildScheduleContext } from './schedule-context.builder';
 import { dayWindow } from './time';
 
+/** Reads the data the scheduler needs for a booking day from the per-entity repositories. */
 @Injectable()
 export class ScheduleContextService {
   private readonly zone = config.appTimezone;
@@ -25,7 +26,15 @@ export class ScheduleContextService {
     private readonly segments: AppointmentSegmentRepository,
   ) {}
 
-  /** Rows the scheduler needs for one local day, read on the transaction's connection. */
+  /**
+   * Loads everything the scheduler needs for one dealership and one local day, on the caller's
+   * transaction connection.
+   * @param em Transaction entity manager (reads run after the dealership lock is held).
+   * @param dealershipId Dealership id.
+   * @param day Local date and ISO weekday of the arrival.
+   * @param serviceTypeIds Requested service type ids, in customer order.
+   * @returns Scheduler input without `arrivalAt`.
+   */
   async load(
     em: EntityManager,
     dealershipId: string,

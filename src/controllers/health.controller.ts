@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
-import type { HealthStatus } from '../types/health.types';
+import type { HealthStatus } from '../shared/types/health.types';
 
 @ApiTags('health')
 @Controller('health')
