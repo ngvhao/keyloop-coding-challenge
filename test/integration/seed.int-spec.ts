@@ -1,6 +1,6 @@
 import { DataSource } from 'typeorm';
-import { runSeed, toPropertyRow } from '../../src/seed/seed';
-import { SEED } from '../../src/seed/seed-data';
+import { runSeed, toPropertyRow } from '../../src/database/seed/seed';
+import { SEED } from '../../src/database/seed/seed-data';
 import { startDb, truncateAll } from './setup/pg';
 
 describe('seed', () => {

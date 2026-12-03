@@ -1,11 +1,11 @@
-import { AppointmentSegment } from '../../src/entities/appointment-segment.entity';
-import { DealershipOpeningHours } from '../../src/entities/dealership-opening-hours.entity';
-import { ServiceBay } from '../../src/entities/service-bay.entity';
-import { ServiceType } from '../../src/entities/service-type.entity';
-import { Technician } from '../../src/entities/technician.entity';
-import { TechnicianWorkingHours } from '../../src/entities/technician-working-hours.entity';
-import { buildScheduleContext } from '../../src/services/schedule-context.builder';
-import { windowOn } from '../../src/services/time';
+import { AppointmentSegment } from '../../src/modules/appointments/entities/appointment-segment.entity';
+import { DealershipOpeningHours } from '../../src/modules/dealerships/entities/dealership-opening-hours.entity';
+import { ServiceBay } from '../../src/modules/dealerships/entities/service-bay.entity';
+import { ServiceType } from '../../src/modules/service-types/entities/service-type.entity';
+import { Technician } from '../../src/modules/technicians/entities/technician.entity';
+import { TechnicianWorkingHours } from '../../src/modules/technicians/entities/technician-working-hours.entity';
+import { buildScheduleContext } from '../../src/modules/scheduling/schedule-context.builder';
+import { windowOn } from '../../src/shared/utils/time';
 import type { ScheduleContextSource } from '../../src/shared/types/appointment.types';
 
 const ZONE = 'Asia/Ho_Chi_Minh';

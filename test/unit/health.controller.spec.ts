@@ -1,6 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
-import { HealthController } from '../../src/controllers/health.controller';
+import { HealthController } from '../../src/modules/health/health.controller';
 
 describe('HealthController', () => {
   it('throws 503 when the DB query fails', async () => {

@@ -1,10 +1,10 @@
-import type { Appointment } from '../../entities/appointment.entity';
-import type { AppointmentSegment } from '../../entities/appointment-segment.entity';
-import type { DealershipOpeningHours } from '../../entities/dealership-opening-hours.entity';
-import type { ServiceBay } from '../../entities/service-bay.entity';
-import type { ServiceType } from '../../entities/service-type.entity';
-import type { Technician } from '../../entities/technician.entity';
-import type { TechnicianWorkingHours } from '../../entities/technician-working-hours.entity';
+import type { Appointment } from '../../modules/appointments/entities/appointment.entity';
+import type { AppointmentSegment } from '../../modules/appointments/entities/appointment-segment.entity';
+import type { DealershipOpeningHours } from '../../modules/dealerships/entities/dealership-opening-hours.entity';
+import type { ServiceBay } from '../../modules/dealerships/entities/service-bay.entity';
+import type { ServiceType } from '../../modules/service-types/entities/service-type.entity';
+import type { Technician } from '../../modules/technicians/entities/technician.entity';
+import type { TechnicianWorkingHours } from '../../modules/technicians/entities/technician-working-hours.entity';
 import type { ScheduleInput } from './scheduler.types';
 import type { LocalDay } from './time.types';
 

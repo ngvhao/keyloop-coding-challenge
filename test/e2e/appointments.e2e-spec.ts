@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call -- supertest bodies are untyped JSON */
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { SEED } from '../../src/seed/seed-data';
+import { SEED } from '../../src/database/seed/seed-data';
 import { createTestApp } from './setup/app';
 
 describe('Appointments API', () => {

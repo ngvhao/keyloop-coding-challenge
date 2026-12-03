@@ -2,7 +2,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { SEED } from '../../src/seed/seed-data';
+import { SEED } from '../../src/database/seed/seed-data';
 import { createTestApp } from './setup/app';
 
 describe('Concurrent booking', () => {

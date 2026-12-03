@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../../../src/app.module';
 import { CLOCK } from '../../../src/common/clock';
 import { configureApp } from '../../../src/bootstrap';
-import { runSeed } from '../../../src/seed/seed';
+import { runSeed } from '../../../src/database/seed/seed';
 import { startDb } from '../../integration/setup/pg';
 
 export async function createTestApp(): Promise<{

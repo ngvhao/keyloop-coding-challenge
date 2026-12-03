@@ -1,6 +1,6 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { DataSource } from 'typeorm';
-import { dataSourceOptions } from '../../../src/common/data-source';
+import { dataSourceOptions } from '../../../src/database/data-source';
 
 export async function startDb() {
   const container = await new PostgreSqlContainer('postgres:17-alpine').start();

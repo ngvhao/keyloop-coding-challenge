@@ -9,7 +9,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { config } from '../config';
 import { METRICS_PATH } from '../../shared/constants/route.constants';
-import { formatLocal } from '../../services/time';
+import { formatLocal } from '../../shared/utils/time';
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {

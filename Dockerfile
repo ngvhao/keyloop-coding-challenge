@@ -15,4 +15,4 @@ COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3000
 # The seed script runs migrations first, then upserts seed data; the app also migrates on boot.
-CMD ["sh", "-c", "node dist/seed/run-seed.js && node dist/main.js"]
+CMD ["sh", "-c", "node dist/database/seed/run-seed.js && node dist/main.js"]

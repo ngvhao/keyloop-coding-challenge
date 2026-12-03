@@ -25,18 +25,17 @@ flowchart LR
     API -->|single-line JSON logs| Stdout[stdout]
 ```
 
-Classic three layers, not DDD: `controller -> service -> repository -> DB`.
+NestJS feature modules, not DDD. Each module keeps the classic layers inside: `controller -> service -> repository -> DB`.
 
-| Layer | Folder | Responsibility |
+| Module | Folder | Responsibility |
 |---|---|---|
-| Controllers | `src/controllers` | HTTP routes, DTO validation, status codes. `appointments`, `health`, `metrics`. |
-| DTOs | `src/dto` | Request and response shapes, class-validator rules, OpenAPI annotations. |
-| Services | `src/services` | `AppointmentsService` (transaction, advisory lock, retry, idempotency, cancel). `scheduler.ts` is a pure function with no I/O. `ScheduleContextService` loads the rows for one booking day and `schedule-context.builder.ts` maps them to scheduler input (pure). `time.ts` holds local-day and `+07:00` helpers. |
-| Repositories | `src/repositories` | One repository per used entity on a shared `BaseRepository` (dealership, opening hours, service type, bay, technician, working hours, customer, vehicle, appointment, appointment segment). TypeORM APIs and QueryBuilder. Raw SQL only for the advisory lock (plus the `SELECT 1` health probe). |
-| Shared | `src/shared/types`, `src/shared/constants` | Shared types and interfaces (`time`, `scheduler`, `appointment`, `error`, `clock`, `health`, `logging`) and constants (booking rules, PostgreSQL error codes and constraint names, routes, time). Class files declare neither. |
-| Entities and migrations | `src/entities`, `src/migrations` | Table mapping. Hand-written SQL migration including `btree_gist` and the `EXCLUDE` constraints. |
-| Common | `src/common` | Config, error codes and `AppException`, response interceptor, exception filter, metrics, clock, data source. |
-| Seed | `src/seed` | Idempotent seed: 2 dealerships, 5 bays, 6 technicians, skills, service types, customers, vehicles. |
+| Appointments | `src/modules/appointments` | Controller (HTTP routes, DTO validation, status codes). `AppointmentsService` (transaction, advisory lock, retry, idempotency, cancel). `ScheduleContextService` loads the rows for one booking day. `dto/`: request and response shapes, class-validator rules, OpenAPI annotations. Appointment and segment entities and repositories. Provides `CLOCK`. |
+| Scheduling | `src/modules/scheduling` | Plain TypeScript, not a Nest module. `scheduler.ts` is a pure function with no I/O. `schedule-context.builder.ts` maps the loaded rows to scheduler input (pure). |
+| Dealerships, Technicians, Service types, Customers | `src/modules/dealerships`, `src/modules/technicians`, `src/modules/service-types`, `src/modules/customers` | Entities, and one repository per used entity on a shared `BaseRepository` (dealership, opening hours, bay, technician, working hours, service type, customer, vehicle). Each module exports its repositories. TypeORM APIs and QueryBuilder. Raw SQL only for the advisory lock (plus the `SELECT 1` health probe). |
+| Health, Metrics | `src/modules/health`, `src/modules/metrics` | `GET /health`. `GET /metrics` and `MetricsService` (Prometheus registry). |
+| Database | `src/database` | Data source. Hand-written SQL migration including `btree_gist` and the `EXCLUDE` constraints. Idempotent seed: 2 dealerships, 5 bays, 6 technicians, skills, service types, customers, vehicles. |
+| Common | `src/common` | Config, error codes and `AppException`, response interceptor, exception filter, clock, `base/` (`AppBaseEntity`, `BaseRepository`). |
+| Shared | `src/shared/types`, `src/shared/constants`, `src/shared/utils` | Shared types and interfaces (`time`, `scheduler`, `appointment`, `error`, `clock`, `health`, `logging`) and constants (booking rules, PostgreSQL error codes and constraint names, routes, time). Class files declare neither. `utils/time.ts` holds local-day and `+07:00` helpers. |
 
 Cross-cutting behaviour:
 

@@ -3,7 +3,7 @@ import {
   localDayOf,
   parseIsoWithOffset,
   windowOn,
-} from '../../src/services/time';
+} from '../../src/shared/utils/time';
 
 const Z = 'Asia/Ho_Chi_Minh';
 

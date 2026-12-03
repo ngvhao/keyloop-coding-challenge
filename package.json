@@ -17,9 +17,9 @@
     "test": "jest --config jest.config.ts",
     "test:int": "jest --config jest.int.config.ts",
     "openapi": "ts-node scripts/export-openapi.ts",
-    "seed": "ts-node src/seed/run-seed.ts",
-    "migration:run": "typeorm-ts-node-commonjs -d src/common/data-source.ts migration:run",
-    "migration:revert": "typeorm-ts-node-commonjs -d src/common/data-source.ts migration:revert",
+    "seed": "ts-node src/database/seed/run-seed.ts",
+    "migration:run": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:run",
+    "migration:revert": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:revert",
     "test:all": "npm test && npm run test:int"
   },
   "dependencies": {

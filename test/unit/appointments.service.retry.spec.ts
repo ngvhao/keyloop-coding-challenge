@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { AppException } from '../../src/common/errors';
-import { MetricsService } from '../../src/common/metrics';
-import { AppointmentsService } from '../../src/services/appointments.service';
+import { MetricsService } from '../../src/modules/metrics/metrics.service';
+import { AppointmentsService } from '../../src/modules/appointments/appointments.service';
 
 const ARRIVAL = '2027-03-02T08:00:00+07:00';
 const NOW = Date.parse('2027-03-01T00:00:00+07:00');
@@ -16,7 +16,7 @@ const dbError = (constraint: string) =>
   } as unknown as Error);
 
 // The scheduler is covered by its own spec; here it always finds a slot.
-jest.mock('../../src/services/scheduler', () => ({
+jest.mock('../../src/modules/scheduling/scheduler', () => ({
   schedule: () => ({
     ok: true,
     segments: [

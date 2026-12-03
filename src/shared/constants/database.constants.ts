@@ -4,7 +4,7 @@ export const PG_ERROR = {
   EXCLUSION_VIOLATION: '23P01',
 } as const;
 
-// Constraint names from src/migrations/1764547200000-InitSchema.ts.
+// Constraint names from src/database/migrations/1764547200000-InitSchema.ts.
 export const DB_CONSTRAINT = {
   VEHICLE_NO_OVERLAP: 'appointments_vehicle_no_overlap',
   IDEMPOTENCY_KEY_UNIQUE: 'appointments_idempotency_key_key',

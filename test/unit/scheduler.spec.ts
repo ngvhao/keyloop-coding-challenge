@@ -1,5 +1,5 @@
-import { windowOn } from '../../src/services/time';
-import { schedule } from '../../src/services/scheduler';
+import { windowOn } from '../../src/shared/utils/time';
+import { schedule } from '../../src/modules/scheduling/scheduler';
 import type {
   ScheduleInput,
   SchedulerBay,

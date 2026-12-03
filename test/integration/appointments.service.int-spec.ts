@@ -1,16 +1,14 @@
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { REPOSITORIES } from '../../src/app.module';
 import { CLOCK } from '../../src/common/clock';
-import { dataSourceOptions } from '../../src/common/data-source';
+import { dataSourceOptions } from '../../src/database/data-source';
 import { AppException } from '../../src/common/errors';
-import { MetricsService } from '../../src/common/metrics';
-import { AppointmentsService } from '../../src/services/appointments.service';
-import { ScheduleContextService } from '../../src/services/schedule-context.service';
+import { AppointmentsModule } from '../../src/modules/appointments/appointments.module';
+import { AppointmentsService } from '../../src/modules/appointments/appointments.service';
 import type { BookAppointmentCommand } from '../../src/shared/types/appointment.types';
-import { runSeed } from '../../src/seed/seed';
-import { SEED } from '../../src/seed/seed-data';
+import { runSeed } from '../../src/database/seed/seed';
+import { SEED } from '../../src/database/seed/seed-data';
 import { startDb, truncateAll } from './setup/pg';
 
 const NOW = Date.parse('2027-02-28T00:00:00+07:00');
@@ -43,15 +41,14 @@ describe('AppointmentsService', () => {
     db = await startDb();
     ds = db.dataSource;
     const mod = await Test.createTestingModule({
-      imports: [TypeOrmModule.forRoot(dataSourceOptions(db.url))],
-      providers: [
-        AppointmentsService,
-        ScheduleContextService,
-        MetricsService,
-        ...REPOSITORIES,
-        { provide: CLOCK, useValue: clock },
+      imports: [
+        TypeOrmModule.forRoot(dataSourceOptions(db.url)),
+        AppointmentsModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(CLOCK)
+      .useValue(clock)
+      .compile();
     service = mod.get(AppointmentsService);
     close = () => mod.close();
   });

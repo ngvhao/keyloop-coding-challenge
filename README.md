@@ -127,23 +127,31 @@ Not built (listed as extensions in the design document): authentication, master-
 
 ### Project structure
 
-Plain layered NestJS: `controller → service → repository → database`.
+NestJS feature modules, layered inside each module: `controller → service → repository → database`.
 
 ```
 src/
-  controllers/    appointments, health, metrics
-  dto/            request/response classes and validation
-  services/       AppointmentsService (transaction, lock, retry, idempotency)
-                  ScheduleContextService + buildScheduleContext (data for the scheduler)
-                  scheduler.ts (pure), time.ts (Luxon helpers)
-  repositories/   one repository per entity, all extending BaseRepository
-  entities/       TypeORM entities, all extending AppBaseEntity (id, createdAt, updatedAt)
+  app.module.ts     logger, TypeORM, and the feature modules below
+  modules/
+    appointments/   AppointmentsService (transaction, lock, retry, idempotency), ScheduleContextService,
+                    controller, dto/, entities/, repositories/
+    scheduling/     plain TypeScript, not a Nest module: scheduler.ts (pure), schedule-context.builder.ts
+    dealerships/    dealership, opening hours, service bay (entities/, repositories/)
+    technicians/    technician, working hours, skill (entities/, repositories/)
+    service-types/  service type (entities/, repositories/)
+    customers/      customer, vehicle (entities/, repositories/)
+    health/         GET /health
+    metrics/        GET /metrics, MetricsService
+  database/
+    data-source.ts  TypeORM data source (explicit entity and migration lists)
+    migrations/     hand-written SQL (btree_gist, EXCLUDE constraints)
+    seed/           deterministic seed data with fixed UUIDs
+  common/           config, envelope interceptor, exception filter, errors, clock
+    base/           AppBaseEntity (id, createdAt, updatedAt) and BaseRepository
   shared/
-    types/        shared types and interfaces
-    constants/    shared constants (booking rules, PostgreSQL error codes and constraint names, routes, time)
-  migrations/     hand-written SQL (btree_gist, EXCLUDE constraints)
-  seed/           deterministic seed data with fixed UUIDs
-  common/         config, envelope interceptor, exception filter, errors, metrics, clock
+    types/          shared types and interfaces
+    constants/      shared constants (booking rules, PostgreSQL error codes and constraint names, routes, time)
+    utils/          time.ts (Luxon helpers)
 test/
   unit/  integration/  e2e/
 ```
