@@ -238,7 +238,7 @@ Greedy is enough because services keep their order and every segment has a fixed
 
 ## 11. How GenAI was used in design
 
-I used Claude Code as a design partner before any code was written. For each open question it laid out two or three options with trade-offs and a recommendation, and I made the call. The decisions are recorded in `docs/ai-collaboration-log.md`; the approved spec and plan are in `docs/superpowers/`.
+I used Claude Code as a design partner before any code was written. For each open question it laid out two or three options with trade-offs and a recommendation, and I made the call. The decisions are recorded in `docs/ai-collaboration-log.md`.
 
 - **Requirements before schema.** I asked for a business analysis of every entity first, so the table design would not need rework.
 - **Double-booking.** I raised the database-vs-application (Redis) question. We compared both; I chose PostgreSQL `EXCLUDE` constraints as the guarantee, with a per-dealership advisory lock only to reduce contention.

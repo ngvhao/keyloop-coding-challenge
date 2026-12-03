@@ -14,7 +14,6 @@ I implemented the **backend**. The client side is stubbed with an OpenAPI spec, 
 | API contract | [`openapi.json`](openapi.json), Swagger UI at `/docs` |
 | cURL examples | [`docs/curl-examples.sh`](docs/curl-examples.sh) |
 | AI collaboration record | [`docs/ai-collaboration-log.md`](docs/ai-collaboration-log.md) |
-| Approved spec and implementation plan | [`docs/superpowers/`](docs/superpowers/) |
 
 ---
 
@@ -160,7 +159,7 @@ I used **Claude Code** as my engineering partner for the whole assessment — de
 I did not let the AI write code until the design was settled and written down.
 
 1. **Requirements first.** I asked the AI to analyse what each entity means in the business before any table or column was designed, to avoid schema rework later.
-2. **One decision at a time.** For each open question the AI laid out 2–3 options with trade-offs and a recommendation; I chose. The result is an approved spec ([`docs/superpowers/specs/`](docs/superpowers/specs/)) and a task-by-task plan with exact interfaces and tests ([`docs/superpowers/plans/`](docs/superpowers/plans/)).
+2. **One decision at a time.** For each open question the AI laid out 2–3 options with trade-offs and a recommendation; I chose. The result was an approved written spec (the basis of [`docs/system-design.md`](docs/system-design.md)) and a task-by-task plan with exact interfaces and tests.
 3. **Execution by subagents with review gates.** Each plan task was implemented by a fresh AI subagent with TDD, then checked by a separate AI reviewer against the spec before the next task could start. A final whole-branch review ran on the most capable model.
 
 ### Where I steered or corrected the AI

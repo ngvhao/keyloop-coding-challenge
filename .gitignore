@@ -3,3 +3,7 @@ dist
 .env
 coverage
 *.tsbuildinfo
+
+# AI workflow artifacts (kept locally, not submitted)
+.superpowers/
+docs/superpowers/
