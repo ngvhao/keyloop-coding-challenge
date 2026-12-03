@@ -19,6 +19,12 @@ import { HEALTH_PATH, METRICS_PATH } from './shared/constants/route.constants';
     LoggerModule.forRoot({
       pinoHttp: {
         level: config.logLevel,
+        transport: config.logPretty
+          ? {
+              target: 'pino-pretty',
+              options: { singleLine: true, translateTime: 'SYS:HH:MM:ss.l' },
+            }
+          : undefined,
         genReqId: (req, res) => {
           const id = req.headers['x-request-id'] || randomUUID();
           res.setHeader('X-Request-Id', id);

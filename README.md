@@ -58,6 +58,7 @@ Configuration (all optional):
 | `APP_TIMEZONE` | `Asia/Ho_Chi_Minh` |
 | `PORT` | `3000` |
 | `LOG_LEVEL` | `info` |
+| `NODE_ENV` | unset = `development`: colored logs via `pino-pretty`. Docker uses `production`: one-line JSON logs. |
 
 Other scripts: `npm run build`, `npm run migration:run`, `npm run migration:revert`, `npm run openapi` (regenerates `openapi.json`; needs the database up).
 
