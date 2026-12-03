@@ -13,6 +13,7 @@ import { ServiceTypesModule } from './modules/service-types/service-types.module
 import { TechniciansModule } from './modules/technicians/technicians.module';
 import type { LoggedRequest } from './shared/types/logging.types';
 import { HEALTH_PATH, METRICS_PATH } from './shared/constants/route.constants';
+import { LOG_REDACT_PATHS } from './shared/constants/logging.constants';
 
 @Module({
   imports: [
@@ -30,14 +31,13 @@ import { HEALTH_PATH, METRICS_PATH } from './shared/constants/route.constants';
           res.setHeader('X-Request-Id', id);
           return id;
         },
-        redact: ['req.headers.authorization'],
+        redact: LOG_REDACT_PATHS,
         serializers: {
           req: (req: LoggedRequest) => ({
             id: req.id,
             method: req.method,
             url: req.url,
-            // Body may hold customer data: dev logs only, never production.
-            ...(config.logPretty && { body: req.raw?.body }),
+            body: req.raw?.body,
           }),
         },
         autoLogging: {
